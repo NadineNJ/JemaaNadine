@@ -32,6 +32,9 @@
     </scm>
     <properties>
         <java.version>17</java.version>
+        <sonar.projectKey>JemaaNadine</sonar.projectKey>
+        <sonar.projectName>JemaaNadine</sonar.projectName>
+        <sonar.host.url>http://host.docker.internal:9000</sonar.host.url>
     </properties>
     <dependencies>
         <dependency>
@@ -67,6 +70,11 @@
 
     <build>
         <plugins>
+            <plugin>
+                    <groupId>org.sonarsource.scanner.maven</groupId>
+                    <artifactId>sonar-maven-plugin</artifactId>
+                    <version>3.11.0.3922</version>
+                </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
