@@ -25,7 +25,7 @@ pipeline {
         stage('Tests') {
             steps {
                 dir('backend/backend') {
-                    bat 'mvn test'
+                    bat 'mvn test -Dspring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration'
                 }
             }
         }
