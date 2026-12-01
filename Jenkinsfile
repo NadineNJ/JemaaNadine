@@ -14,10 +14,44 @@ pipeline {
             }
         }
 
-        stage('Build Maven') {
+        stage('Build') {
             steps {
                 dir('backend/backend') {
-                    bat 'mvn clean package -DskipTests'
+                    bat 'mvn clean compile'
+                }
+            }
+        }
+
+        stage('Tests') {
+            steps {
+                dir('backend/backend') {
+                    bat 'mvn test'
+                }
+            }
+        }
+
+        stage('SonarQube') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    dir('backend/backend') {
+                        bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.projectName=JemaaNadine -Dsonar.host.url=http://host.docker.internal:9000'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 2, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                dir('backend/backend') {
+                    bat 'mvn package -DskipTests'
                 }
             }
         }
