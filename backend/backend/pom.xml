@@ -34,7 +34,7 @@
         <java.version>17</java.version>
         <sonar.projectKey>JemaaNadine</sonar.projectKey>
         <sonar.projectName>JemaaNadine</sonar.projectName>
-        <sonar.host.url>http://host.docker.internal:9000</sonar.host.url>
+        <sonar.host.url>http://localhost:9000</sonar.host.url>
     </properties>
     <dependencies>
         <dependency>
