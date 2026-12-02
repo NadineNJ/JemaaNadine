@@ -39,7 +39,7 @@ pipeline {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('backend/backend') {
-                        bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.projectName=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.scanner.skipJreProvisioning=true'
+                        bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.projectName=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.scanner.skipJreProvisioning=true -Dsonar.qualitygate.wait=true'
                     }
                 }
             }
@@ -47,8 +47,8 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                dir('backend/backend') {
+                    bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.scanner.skipJreProvisioning=true -Dsonar.qualitygate.wait=true'
                 }
             }
         }
