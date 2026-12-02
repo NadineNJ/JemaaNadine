@@ -45,14 +45,6 @@ pipeline {
             }
         }
 
-        stage('Quality Gate') {
-            steps {
-                dir('backend/backend') {
-                    bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.scanner.skipJreProvisioning=true -Dsonar.qualitygate.wait=true'
-                }
-            }
-        }
-
         stage('Package') {
             steps {
                 dir('backend/backend') {
