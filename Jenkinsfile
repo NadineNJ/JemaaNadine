@@ -81,7 +81,7 @@ pipeline {
             steps {
                 bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" rm -f backend-app || exit 0'
                 bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" pull nadinej/backend-app:latest'
-                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" run -d --name backend-app -p 8080:8080 --link mysql:mysql -e SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/test_db -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root nadinej/backend-app:latest'
+                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" run -d --name backend-app -p 8081:8080 --link mysql:mysql -e SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/test_db -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root nadinej/backend-app:latest'
             }
         }
 
