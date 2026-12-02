@@ -88,7 +88,7 @@ pipeline {
         stage('Verify') {
             steps {
                 bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" ps'
-                bat 'timeout /t 10 /nobreak'
+                sleep(time: 10, unit: 'SECONDS')
                 bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" logs backend-app'
             }
         }
