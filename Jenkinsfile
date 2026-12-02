@@ -6,6 +6,11 @@ pipeline {
         jdk 'JDK17'
     }
 
+    environment {
+        DOCKER_IMAGE = 'nadinej/backend-app'
+        DOCKER_TAG = 'latest'
+    }
+
     stages {
         stage('Checkout Git') {
             steps {
@@ -53,6 +58,46 @@ pipeline {
                 dir('backend/backend') {
                     bat 'mvn package -DskipTests'
                 }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                dir('backend/backend') {
+                    bat "docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} ."
+                }
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    bat "docker login -u %DOCKER_USER% -p %DOCKER_PASS%"
+                    bat "docker push ${DOCKER_IMAGE}:${DOCKER_TAG}"
+                }
+            }
+        }
+
+        stage('Deploy MySQL') {
+            steps {
+                bat 'docker rm -f mysql || true'
+                bat 'docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
+            }
+        }
+
+        stage('Deploy Backend') {
+            steps {
+                bat 'docker rm -f backend-app || true'
+                bat "docker pull ${DOCKER_IMAGE}:${DOCKER_TAG}"
+                bat "docker run -d --name backend-app -p 8080:8080 --link mysql:mysql -e SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/test_db -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root ${DOCKER_IMAGE}:${DOCKER_TAG}"
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                bat 'docker ps'
+                bat 'timeout /t 10 /nobreak'
+                bat 'docker logs backend-app'
             }
         }
     }
