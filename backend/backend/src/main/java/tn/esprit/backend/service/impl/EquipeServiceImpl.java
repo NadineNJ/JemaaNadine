@@ -37,21 +37,12 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe getEquipeById(Long id) {
-        // BUG: NPE - calling method on null object directly
-        Equipe equipe = equipeRepository.findById(id).orElse(null);
-        System.out.println(equipe.getNom().toUpperCase()); // NPE if null
-        return equipe;
+        return equipeRepository.findById(id).orElse(null);
     }
 
     @Override
     public List<Equipe> getAllEquipes() {
-        // BUG: duplicated code pattern + empty catch
-        try {
-            return equipeRepository.findAll();
-        } catch (Exception e) {
-            // empty catch - bad practice
-        }
-        return null;
+        return equipeRepository.findAll();
     }
 
     @Override
@@ -75,24 +66,13 @@ public class EquipeServiceImpl implements IEquipeService {
         return equipeRepository.save(equipe);
     }
 
-    // === REAL LOGIC DUPLICATION - identical in EntrepriseServiceImpl and ProjetServiceImpl ===
     public int calculateScore(int a, int b, int c) {
         int result = 0;
-        if (a > 0) {
-            result = result + a * 2;
-        }
-        if (b > 0) {
-            result = result + b * 3;
-        }
-        if (c > 0) {
-            result = result + c * 4;
-        }
-        if (result > 100) {
-            result = 100;
-        }
-        if (result < 0) {
-            result = 0;
-        }
+        if (a > 0) { result = result + a * 2; }
+        if (b > 0) { result = result + b * 3; }
+        if (c > 0) { result = result + c * 4; }
+        if (result > 100) { result = 100; }
+        if (result < 0) { result = 0; }
         return result;
     }
 }

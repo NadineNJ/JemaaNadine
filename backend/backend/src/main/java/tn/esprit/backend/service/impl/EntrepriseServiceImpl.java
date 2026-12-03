@@ -31,9 +31,8 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
 
     @Override
     public Entreprise getEntrepriseById(Long id) {
-        // BUG: NullPointerException - calling method on potentially null object
         Entreprise entreprise = entrepriseRepository.findById(id).orElse(null);
-        if (entreprise.getNom().equals("test")) { // NPE here
+        if (entreprise != null && entreprise.getNom().equals("test")) {
             return null;
         }
         return entreprise;
@@ -41,33 +40,16 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
 
     @Override
     public List<Entreprise> getAllEntreprises() {
-        // BUG: empty catch block
-        try {
-            return entrepriseRepository.findAll();
-        } catch (Exception e) {
-            // swallowed exception
-        }
-        return null;
+        return entrepriseRepository.findAll();
     }
 
-    // === REAL LOGIC DUPLICATION - identical in ProjetServiceImpl and EquipeServiceImpl ===
     public int calculateScore(int a, int b, int c) {
         int result = 0;
-        if (a > 0) {
-            result = result + a * 2;
-        }
-        if (b > 0) {
-            result = result + b * 3;
-        }
-        if (c > 0) {
-            result = result + c * 4;
-        }
-        if (result > 100) {
-            result = 100;
-        }
-        if (result < 0) {
-            result = 0;
-        }
+        if (a > 0) { result = result + a * 2; }
+        if (b > 0) { result = result + b * 3; }
+        if (c > 0) { result = result + c * 4; }
+        if (result > 100) { result = 100; }
+        if (result < 0) { result = 0; }
         return result;
     }
 }
