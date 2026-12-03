@@ -81,10 +81,9 @@ class EntrepriseServiceTest {
     }
 
     @Test
-    void testGenerateReport() {
+    void testCalculateScore() {
         EntrepriseServiceImpl service = new EntrepriseServiceImpl(entrepriseRepository);
-        String report = service.generateReport();
-        assertNotNull(report);
-        assertTrue(report.contains("REPORT"));
+        int result = service.calculateScore(10, 5, 2);
+        assertEquals(43, result); // 10*2 + 5*3 + 2*4 = 20+15+8 = 43
     }
 }
