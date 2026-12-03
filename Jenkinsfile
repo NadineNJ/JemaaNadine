@@ -27,13 +27,11 @@ pipeline {
             }
         }
 
-     stage('Tests') {
-    steps {
-        dir('backend/backend') {
-            bat 'mvn test'
-        }
-    }
-}
+        stage('Tests') {
+            steps {
+                dir('backend/backend') {
+                    bat 'mvn test'
+                }
             }
         }
 
