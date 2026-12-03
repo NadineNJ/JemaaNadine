@@ -74,4 +74,25 @@ public class EquipeServiceImpl implements IEquipeService {
         equipe.getProjets().add(projet);
         return equipeRepository.save(equipe);
     }
+
+    // === REAL LOGIC DUPLICATION - identical in EntrepriseServiceImpl and ProjetServiceImpl ===
+    public int calculateScore(int a, int b, int c) {
+        int result = 0;
+        if (a > 0) {
+            result = result + a * 2;
+        }
+        if (b > 0) {
+            result = result + b * 3;
+        }
+        if (c > 0) {
+            result = result + c * 4;
+        }
+        if (result > 100) {
+            result = 100;
+        }
+        if (result < 0) {
+            result = 0;
+        }
+        return result;
+    }
 }
