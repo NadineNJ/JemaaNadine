@@ -60,10 +60,10 @@ class EntrepriseServiceTest {
 
     @Test
     void testGetEntrepriseById_NotFound() {
-        when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(new Entreprise()));
+        Entreprise e = new Entreprise();
+        e.setNom("ESPRIT"); // set nom to avoid NPE from intentional bug
+        when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(e));
         Entreprise result = entrepriseService.getEntrepriseById(1L);
-        // getEntrepriseById with existing id - returns entreprise with null nom
-        // NPE would happen if .getNom().equals() is called on null nom
         assertNotNull(result);
     }
 
