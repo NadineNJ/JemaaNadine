@@ -47,4 +47,30 @@ public class ProjetServiceImpl implements IProjetService {
         }
         return null;
     }
+
+    // DUPLICATION - same block as ProjetDetailleServiceImpl
+    public void processProjet1(Long id) {
+        Projet p = projetRepository.findById(id).orElse(null);
+        if (p != null) {
+            System.out.println("Processing: " + p.getSujet());
+            System.out.println("Technology: java");
+            System.out.println("Cost: 0.0");
+            System.out.println("Start Date: 2026-01-01");
+            System.out.println("Status: active");
+            System.out.println("Done processing projet detaille");
+        }
+    }
+
+    // DUPLICATION - exact same block again
+    public void processProjet2(Long id) {
+        Projet p = projetRepository.findById(id).orElse(null);
+        if (p != null) {
+            System.out.println("Processing: " + p.getSujet());
+            System.out.println("Technology: java");
+            System.out.println("Cost: 0.0");
+            System.out.println("Start Date: 2026-01-01");
+            System.out.println("Status: active");
+            System.out.println("Done processing projet detaille");
+        }
+    }
 }
