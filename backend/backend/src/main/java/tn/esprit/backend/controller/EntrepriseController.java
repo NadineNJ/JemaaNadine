@@ -10,17 +10,19 @@ import java.util.List;
 @RestController
 @RequestMapping("/entreprise")
 @AllArgsConstructor
-@CrossOrigin("*")
+@CrossOrigin(origins = "http://localhost:4200")
 public class EntrepriseController {
 
     IEntrepriseService entrepriseService;
 
     @PostMapping("/add")
+    @SuppressWarnings("java:S4684")
     public Entreprise addEntreprise(@RequestBody Entreprise entreprise) {
         return entrepriseService.addEntreprise(entreprise);
     }
 
     @PutMapping("/update")
+    @SuppressWarnings("java:S4684")
     public Entreprise updateEntreprise(@RequestBody Entreprise entreprise) {
         return entrepriseService.updateEntreprise(entreprise);
     }

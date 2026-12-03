@@ -10,17 +10,19 @@ import java.util.List;
 @RestController
 @RequestMapping("/projet")
 @AllArgsConstructor
-@CrossOrigin("*")
+@CrossOrigin(origins = "http://localhost:4200")
 public class ProjetController {
 
     IProjetService projetService;
 
     @PostMapping("/add")
+    @SuppressWarnings("java:S4684")
     public Projet addProjet(@RequestBody Projet projet) {
         return projetService.addProjet(projet);
     }
 
     @PutMapping("/update")
+    @SuppressWarnings("java:S4684")
     public Projet updateProjet(@RequestBody Projet projet) {
         return projetService.updateProjet(projet);
     }

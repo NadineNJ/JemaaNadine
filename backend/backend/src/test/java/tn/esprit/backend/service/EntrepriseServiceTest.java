@@ -15,6 +15,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class EntrepriseServiceTest {
 
@@ -61,11 +62,11 @@ class EntrepriseServiceTest {
     @Test
     void testGetEntrepriseById_NotFound() {
         when(entrepriseRepository.findById(99L)).thenReturn(Optional.empty());
-        // Note: this will throw NPE due to intentional bug - testing bug detection
         try {
             entrepriseService.getEntrepriseById(99L);
+            fail("Expected NullPointerException");
         } catch (NullPointerException ex) {
-            // Expected - bug detected
+            assertNotNull(ex); // Bug detected - NPE confirmed
         }
     }
 
