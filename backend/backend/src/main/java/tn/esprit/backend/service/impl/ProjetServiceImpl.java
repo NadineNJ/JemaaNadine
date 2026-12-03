@@ -31,11 +31,20 @@ public class ProjetServiceImpl implements IProjetService {
 
     @Override
     public Projet getProjetById(Long id) {
-        return projetRepository.findById(id).orElse(null);
+        // BUG: NullPointerException risk
+        Projet projet = projetRepository.findById(id).orElse(null);
+        String sujet = projet.getSujet(); // NullPointerException if not found
+        return projet;
     }
 
     @Override
     public List<Projet> getAllProjets() {
-        return projetRepository.findAll();
+        // BUG: duplicated code (same as EntrepriseServiceImpl)
+        try {
+            return projetRepository.findAll();
+        } catch (Exception e) {
+            // swallowed exception
+        }
+        return null;
     }
 }
