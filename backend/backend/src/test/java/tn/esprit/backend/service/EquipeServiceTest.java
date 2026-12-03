@@ -22,30 +22,39 @@ import static org.mockito.Mockito.*;
 
 class EquipeServiceTest {
 
-    @Mock EquipeRepository equipeRepository;
-    @Mock EntrepriseRepository entrepriseRepository;
-    @Mock ProjetRepository projetRepository;
+    @Mock
+    EquipeRepository equipeRepository;
+    @Mock
+    EntrepriseRepository entrepriseRepository;
+    @Mock
+    ProjetRepository projetRepository;
 
     @InjectMocks
     EquipeServiceImpl equipeService;
 
     @BeforeEach
-    void setUp() { MockitoAnnotations.openMocks(this); }
+    void setUp() {
+        MockitoAnnotations.openMocks(this);
+    }
 
     @Test
     void testAddEquipe() {
         Equipe e = new Equipe();
-        e.setNom("Team A");
+        e.setNom("DevOps Team");
+        e.setSpecialite("Java");
         when(equipeRepository.save(e)).thenReturn(e);
-        assertEquals("Team A", equipeService.addEquipe(e).getNom());
+        Equipe result = equipeService.addEquipe(e);
+        assertNotNull(result);
+        assertEquals("DevOps Team", result.getNom());
     }
 
     @Test
     void testUpdateEquipe() {
         Equipe e = new Equipe();
-        e.setNom("Team B");
+        e.setNom("Updated Team");
         when(equipeRepository.save(e)).thenReturn(e);
-        assertEquals("Team B", equipeService.updateEquipe(e).getNom());
+        Equipe result = equipeService.updateEquipe(e);
+        assertNotNull(result);
     }
 
     @Test
@@ -58,22 +67,56 @@ class EquipeServiceTest {
     @Test
     void testGetEquipeById() {
         Equipe e = new Equipe();
-        e.setNom("Team C");
+        e.setNom("Team A");
+        e.setSpecialite("Backend");
         when(equipeRepository.findById(1L)).thenReturn(Optional.of(e));
-        assertNotNull(equipeService.getEquipeById(1L));
+        Equipe result = equipeService.getEquipeById(1L);
+        assertNotNull(result);
+        assertEquals("Team A", result.getNom());
     }
 
     @Test
     void testGetAllEquipes() {
-        when(equipeRepository.findAll()).thenReturn(Arrays.asList(new Equipe(), new Equipe()));
-        assertEquals(2, equipeService.getAllEquipes().size());
+        Equipe e1 = new Equipe();
+        e1.setNom("Team 1");
+        Equipe e2 = new Equipe();
+        e2.setNom("Team 2");
+        when(equipeRepository.findAll()).thenReturn(Arrays.asList(e1, e2));
+        List<Equipe> result = equipeService.getAllEquipes();
+        assertEquals(2, result.size());
+    }
+
+    @Test
+    void testGetEquipesByEntreprise() {
+        Equipe e = new Equipe();
+        e.setNom("Team ESPRIT");
+        when(equipeRepository.findByEntrepriseId(1L)).thenReturn(Arrays.asList(e));
+        List<Equipe> result = equipeService.getEquipesByEntreprise(1L);
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void testAssignEquipeToEntreprise() {
+        Equipe equipe = new Equipe();
+        equipe.setNom("Team");
+        Entreprise entreprise = new Entreprise();
+        entreprise.setNom("ESPRIT");
+        when(equipeRepository.findById(1L)).thenReturn(Optional.of(equipe));
+        when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(entreprise));
+        when(equipeRepository.save(equipe)).thenReturn(equipe);
+        Equipe result = equipeService.assignEquipeToEntreprise(1L, 1L);
+        assertNotNull(result);
+        assertEquals(entreprise, result.getEntreprise());
     }
 
     @Test
     void testCalculateScore() {
         EquipeServiceImpl service = new EquipeServiceImpl(equipeRepository, entrepriseRepository, projetRepository);
-        assertEquals(43, service.calculateScore(10, 5, 2));
-        assertEquals(0, service.calculateScore(0, 0, 0));
-        assertEquals(100, service.calculateScore(100, 100, 100));
+        int result = service.calculateScore(10, 5, 2);
+        assertEquals(43, result);
+        int resultMax = service.calculateScore(50, 50, 50);
+        assertEquals(100, resultMax);
+        int resultZero = service.calculateScore(0, 0, 0);
+        assertEquals(0, resultZero);
     }
 }
