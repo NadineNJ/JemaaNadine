@@ -50,8 +50,28 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
         return null;
     }
 
-    // BUG: hardcoded credential - security vulnerability
-    private String getDefaultPassword() {
-        return "admin123";
+    // === LARGE DUPLICATION BLOCK - copied identically from ProjetDetailleServiceImpl ===
+    public String generateReport() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== PROJECT DETAILLE REPORT ===");
+        sb.append("Date: 2026-12-03");
+        sb.append("Version: 1.0.0");
+        sb.append("Status: IN PROGRESS");
+        sb.append("Author: DevOps Team");
+        sb.append("Description: This is a detailed report");
+        sb.append("Technology: Spring Boot");
+        sb.append("Database: MySQL");
+        sb.append("Server: Tomcat");
+        sb.append("Port: 8080");
+        sb.append("Environment: Production");
+        sb.append("Build: Maven");
+        sb.append("Test: JUnit");
+        sb.append("Coverage: JaCoCo");
+        sb.append("Analysis: SonarQube");
+        sb.append("Container: Docker");
+        sb.append("Registry: DockerHub");
+        sb.append("CI: Jenkins");
+        sb.append("=== END REPORT ===");
+        return sb.toString();
     }
 }

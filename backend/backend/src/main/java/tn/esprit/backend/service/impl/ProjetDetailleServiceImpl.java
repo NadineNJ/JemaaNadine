@@ -91,21 +91,28 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
         }
     }
 
-    // DUPLICATION BLOCK 3 - same code again
-    public void processProjetDetaille3(Long id) {
-        ProjetDetaille pd = projetDetailleRepository.findById(id).orElse(null);
-        if (pd != null) {
-            System.out.println("Processing: " + pd.getDescription());
-            System.out.println("Technology: " + pd.getTechnologie());
-            System.out.println("Cost: " + pd.getCoutProvisoire());
-            System.out.println("Start Date: " + pd.getDateDebut());
-            System.out.println("Status: active");
-            System.out.println("Done processing projet detaille");
-            System.out.println("Step 1: validate");
-            System.out.println("Step 2: process");
-            System.out.println("Step 3: save");
-            System.out.println("Step 4: notify");
-            System.out.println("Step 5: complete");
-        }
+    // === LARGE DUPLICATION BLOCK - copied identically in EntrepriseServiceImpl ===
+    public String generateReport() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== PROJECT DETAILLE REPORT ===");
+        sb.append("Date: 2026-12-03");
+        sb.append("Version: 1.0.0");
+        sb.append("Status: IN PROGRESS");
+        sb.append("Author: DevOps Team");
+        sb.append("Description: This is a detailed report");
+        sb.append("Technology: Spring Boot");
+        sb.append("Database: MySQL");
+        sb.append("Server: Tomcat");
+        sb.append("Port: 8080");
+        sb.append("Environment: Production");
+        sb.append("Build: Maven");
+        sb.append("Test: JUnit");
+        sb.append("Coverage: JaCoCo");
+        sb.append("Analysis: SonarQube");
+        sb.append("Container: Docker");
+        sb.append("Registry: DockerHub");
+        sb.append("CI: Jenkins");
+        sb.append("=== END REPORT ===");
+        return sb.toString();
     }
 }

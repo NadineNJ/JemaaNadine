@@ -61,16 +61,28 @@ public class ProjetServiceImpl implements IProjetService {
         }
     }
 
-    // DUPLICATION - exact same block again
-    public void processProjet2(Long id) {
-        Projet p = projetRepository.findById(id).orElse(null);
-        if (p != null) {
-            System.out.println("Processing: " + p.getSujet());
-            System.out.println("Technology: java");
-            System.out.println("Cost: 0.0");
-            System.out.println("Start Date: 2026-01-01");
-            System.out.println("Status: active");
-            System.out.println("Done processing projet detaille");
-        }
+    // === LARGE DUPLICATION BLOCK - copied identically ===
+    public String generateReport() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== PROJECT DETAILLE REPORT ===");
+        sb.append("Date: 2026-12-03");
+        sb.append("Version: 1.0.0");
+        sb.append("Status: IN PROGRESS");
+        sb.append("Author: DevOps Team");
+        sb.append("Description: This is a detailed report");
+        sb.append("Technology: Spring Boot");
+        sb.append("Database: MySQL");
+        sb.append("Server: Tomcat");
+        sb.append("Port: 8080");
+        sb.append("Environment: Production");
+        sb.append("Build: Maven");
+        sb.append("Test: JUnit");
+        sb.append("Coverage: JaCoCo");
+        sb.append("Analysis: SonarQube");
+        sb.append("Container: Docker");
+        sb.append("Registry: DockerHub");
+        sb.append("CI: Jenkins");
+        sb.append("=== END REPORT ===");
+        return sb.toString();
     }
 }
