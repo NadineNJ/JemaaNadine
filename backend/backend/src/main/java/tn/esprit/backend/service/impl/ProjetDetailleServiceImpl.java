@@ -54,4 +54,43 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
         projetDetaille.setProjet(projet);
         return projetDetailleRepository.save(projetDetaille);
     }
+
+    // DUPLICATION BLOCK 1 - intentional copy for SonarQube detection
+    public void processProjetDetaille1(Long id) {
+        ProjetDetaille pd = projetDetailleRepository.findById(id).orElse(null);
+        if (pd != null) {
+            System.out.println("Processing: " + pd.getDescription());
+            System.out.println("Technology: " + pd.getTechnologie());
+            System.out.println("Cost: " + pd.getCoutProvisoire());
+            System.out.println("Start Date: " + pd.getDateDebut());
+            System.out.println("Status: active");
+            System.out.println("Done processing projet detaille");
+        }
+    }
+
+    // DUPLICATION BLOCK 2 - exact same code copied
+    public void processProjetDetaille2(Long id) {
+        ProjetDetaille pd = projetDetailleRepository.findById(id).orElse(null);
+        if (pd != null) {
+            System.out.println("Processing: " + pd.getDescription());
+            System.out.println("Technology: " + pd.getTechnologie());
+            System.out.println("Cost: " + pd.getCoutProvisoire());
+            System.out.println("Start Date: " + pd.getDateDebut());
+            System.out.println("Status: active");
+            System.out.println("Done processing projet detaille");
+        }
+    }
+
+    // DUPLICATION BLOCK 3 - same code again
+    public void processProjetDetaille3(Long id) {
+        ProjetDetaille pd = projetDetailleRepository.findById(id).orElse(null);
+        if (pd != null) {
+            System.out.println("Processing: " + pd.getDescription());
+            System.out.println("Technology: " + pd.getTechnologie());
+            System.out.println("Cost: " + pd.getCoutProvisoire());
+            System.out.println("Start Date: " + pd.getDateDebut());
+            System.out.println("Status: active");
+            System.out.println("Done processing projet detaille");
+        }
+    }
 }
