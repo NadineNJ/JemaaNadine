@@ -65,6 +65,11 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
             System.out.println("Start Date: " + pd.getDateDebut());
             System.out.println("Status: active");
             System.out.println("Done processing projet detaille");
+            System.out.println("Step 1: validate");
+            System.out.println("Step 2: process");
+            System.out.println("Step 3: save");
+            System.out.println("Step 4: notify");
+            System.out.println("Step 5: complete");
         }
     }
 
@@ -78,6 +83,11 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
             System.out.println("Start Date: " + pd.getDateDebut());
             System.out.println("Status: active");
             System.out.println("Done processing projet detaille");
+            System.out.println("Step 1: validate");
+            System.out.println("Step 2: process");
+            System.out.println("Step 3: save");
+            System.out.println("Step 4: notify");
+            System.out.println("Step 5: complete");
         }
     }
 
@@ -91,6 +101,11 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
             System.out.println("Start Date: " + pd.getDateDebut());
             System.out.println("Status: active");
             System.out.println("Done processing projet detaille");
+            System.out.println("Step 1: validate");
+            System.out.println("Step 2: process");
+            System.out.println("Step 3: save");
+            System.out.println("Step 4: notify");
+            System.out.println("Step 5: complete");
         }
     }
 }
