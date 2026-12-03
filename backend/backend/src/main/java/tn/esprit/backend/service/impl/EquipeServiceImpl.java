@@ -37,12 +37,21 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe getEquipeById(Long id) {
-        return equipeRepository.findById(id).orElse(null);
+        // BUG: NPE - calling method on null object directly
+        Equipe equipe = equipeRepository.findById(id).orElse(null);
+        System.out.println(equipe.getNom().toUpperCase()); // NPE if null
+        return equipe;
     }
 
     @Override
     public List<Equipe> getAllEquipes() {
-        return equipeRepository.findAll();
+        // BUG: duplicated code pattern + empty catch
+        try {
+            return equipeRepository.findAll();
+        } catch (Exception e) {
+            // empty catch - bad practice
+        }
+        return null;
     }
 
     @Override
