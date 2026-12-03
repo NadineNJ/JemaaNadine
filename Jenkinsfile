@@ -22,7 +22,7 @@ pipeline {
         stage('Build') {
             steps {
                 dir('backend/backend') {
-                    bat 'mvn clean compile'
+                    bat 'mvn clean compile -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
                 }
             }
         }
@@ -30,7 +30,7 @@ pipeline {
         stage('Tests') {
             steps {
                 dir('backend/backend') {
-                    bat 'mvn test'
+                    bat 'mvn test -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
                 }
             }
         }
@@ -39,7 +39,7 @@ pipeline {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('backend/backend') {
-                        bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.projectName=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.scanner.skipJreProvisioning=true -Dsonar.qualitygate.wait=true'
+                        bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.projectName=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.scanner.skipJreProvisioning=true -Dsonar.qualitygate.wait=true -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
                     }
                 }
             }
@@ -48,7 +48,7 @@ pipeline {
         stage('Package') {
             steps {
                 dir('backend/backend') {
-                    bat 'mvn package -DskipTests'
+                    bat 'mvn package -DskipTests -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
                 }
             }
         }
