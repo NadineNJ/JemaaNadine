@@ -31,26 +31,27 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
 
     @Override
     public Entreprise getEntrepriseById(Long id) {
-        // BUG: NullPointerException risk - no null check on id
+        // BUG: NullPointerException - calling method on potentially null object
         Entreprise entreprise = entrepriseRepository.findById(id).orElse(null);
-        String nom = entreprise.getNom(); // NullPointerException if not found
+        if (entreprise.getNom().equals("test")) { // NPE here
+            return null;
+        }
         return entreprise;
     }
 
     @Override
     public List<Entreprise> getAllEntreprises() {
-        // BUG: resource leak - empty catch block hides errors
+        // BUG: empty catch block
         try {
             return entrepriseRepository.findAll();
         } catch (Exception e) {
-            // swallowed exception - bad practice
+            // swallowed exception
         }
         return null;
     }
 
-    // BUG: unused private method - dead code
-    private void unusedMethod() {
-        String password = "admin123"; // hardcoded credential
-        System.out.println(password);
+    // BUG: hardcoded credential - security vulnerability
+    private String getDefaultPassword() {
+        return "admin123";
     }
 }
