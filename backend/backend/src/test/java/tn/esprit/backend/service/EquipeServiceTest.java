@@ -110,6 +110,21 @@ class EquipeServiceTest {
     }
 
     @Test
+    void testAssignEquipeToProjet() {
+        Equipe equipe = new Equipe();
+        equipe.setNom("Team");
+        // projets already initialized as ArrayList in entity
+        Projet projet = new Projet();
+        projet.setSujet("DevOps");
+        when(equipeRepository.findById(1L)).thenReturn(Optional.of(equipe));
+        when(projetRepository.findById(1L)).thenReturn(Optional.of(projet));
+        when(equipeRepository.save(equipe)).thenReturn(equipe);
+        Equipe result = equipeService.assignEquipeToProjet(1L, 1L);
+        assertNotNull(result);
+        assertTrue(result.getProjets().contains(projet));
+    }
+
+    @Test
     void testCalculateScore() {
         EquipeServiceImpl service = new EquipeServiceImpl(equipeRepository, entrepriseRepository, projetRepository);
         int result = service.calculateScore(10, 5, 2);

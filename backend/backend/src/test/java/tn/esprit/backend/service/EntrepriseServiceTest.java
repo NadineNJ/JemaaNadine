@@ -59,12 +59,30 @@ class EntrepriseServiceTest {
     }
 
     @Test
-    void testGetEntrepriseById_NotFound() {
+    void testGetEntrepriseById_Found() {
         Entreprise e = new Entreprise();
-        e.setNom("ESPRIT"); // set nom to avoid NPE from intentional bug
+        e.setNom("ESPRIT");
         when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(e));
         Entreprise result = entrepriseService.getEntrepriseById(1L);
         assertNotNull(result);
+        assertEquals("ESPRIT", result.getNom());
+    }
+
+    @Test
+    void testGetEntrepriseById_ReturnsNullWhenNomIsTest() {
+        // covers the branch: entreprise.getNom().equals("test") → return null
+        Entreprise e = new Entreprise();
+        e.setNom("test");
+        when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(e));
+        Entreprise result = entrepriseService.getEntrepriseById(1L);
+        assertNull(result);
+    }
+
+    @Test
+    void testGetEntrepriseById_NotFound() {
+        when(entrepriseRepository.findById(99L)).thenReturn(Optional.empty());
+        Entreprise result = entrepriseService.getEntrepriseById(99L);
+        assertNull(result);
     }
 
     @Test
@@ -79,9 +97,23 @@ class EntrepriseServiceTest {
     }
 
     @Test
-    void testCalculateScore() {
+    void testCalculateScore_Normal() {
         EntrepriseServiceImpl service = new EntrepriseServiceImpl(entrepriseRepository);
         int result = service.calculateScore(10, 5, 2);
         assertEquals(43, result); // 10*2 + 5*3 + 2*4 = 20+15+8 = 43
+    }
+
+    @Test
+    void testCalculateScore_Zero() {
+        EntrepriseServiceImpl service = new EntrepriseServiceImpl(entrepriseRepository);
+        int result = service.calculateScore(0, 0, 0);
+        assertEquals(0, result);
+    }
+
+    @Test
+    void testCalculateScore_ExceedsMax() {
+        EntrepriseServiceImpl service = new EntrepriseServiceImpl(entrepriseRepository);
+        int result = service.calculateScore(50, 50, 50);
+        assertEquals(100, result); // capped at 100
     }
 }

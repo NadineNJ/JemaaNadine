@@ -110,4 +110,44 @@ class ProjetDetailleServiceTest {
         assertNotNull(report);
         assertTrue(report.length() > 0);
     }
+
+    @Test
+    void testProcessProjetDetaille1_WithExistingEntity() {
+        ProjetDetaille pd = new ProjetDetaille();
+        pd.setDescription("Test");
+        pd.setTechnologie("Spring");
+        pd.setCoutProvisoire(500.0);
+        pd.setDateDebut(LocalDate.now());
+        when(projetDetailleRepository.findById(1L)).thenReturn(Optional.of(pd));
+        // should not throw
+        projetDetailleService.processProjetDetaille1(1L);
+        verify(projetDetailleRepository, times(1)).findById(1L);
+    }
+
+    @Test
+    void testProcessProjetDetaille1_NotFound() {
+        when(projetDetailleRepository.findById(99L)).thenReturn(Optional.empty());
+        // pd is null, nothing should happen
+        projetDetailleService.processProjetDetaille1(99L);
+        verify(projetDetailleRepository, times(1)).findById(99L);
+    }
+
+    @Test
+    void testProcessProjetDetaille2_WithExistingEntity() {
+        ProjetDetaille pd = new ProjetDetaille();
+        pd.setDescription("Test2");
+        pd.setTechnologie("Docker");
+        pd.setCoutProvisoire(750.0);
+        pd.setDateDebut(LocalDate.now());
+        when(projetDetailleRepository.findById(2L)).thenReturn(Optional.of(pd));
+        projetDetailleService.processProjetDetaille2(2L);
+        verify(projetDetailleRepository, times(1)).findById(2L);
+    }
+
+    @Test
+    void testProcessProjetDetaille2_NotFound() {
+        when(projetDetailleRepository.findById(99L)).thenReturn(Optional.empty());
+        projetDetailleService.processProjetDetaille2(99L);
+        verify(projetDetailleRepository, times(1)).findById(99L);
+    }
 }
