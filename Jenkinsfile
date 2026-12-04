@@ -7,9 +7,10 @@ pipeline {
     }
 
     environment {
-        DOCKER_IMAGE     = 'nadinej/backend-app'
-        DOCKER_TAG       = 'latest'
+        DOCKER_IMAGE      = 'nadinej/backend-app'
+        DOCKER_TAG        = 'latest'
         SONAR_PROJECT_KEY = 'JemaaNadine'
+        SONAR_HOST_URL    = 'http://localhost:9000'
     }
 
     stages {
@@ -24,7 +25,7 @@ pipeline {
         stage('Build') {
             steps {
                 dir('backend/backend') {
-                    sh 'mvn clean compile -B'
+                    bat 'mvn clean compile -B'
                 }
             }
         }
@@ -32,7 +33,7 @@ pipeline {
         stage('Tests') {
             steps {
                 dir('backend/backend') {
-                    sh 'mvn test -B'
+                    bat 'mvn test -B'
                 }
             }
             post {
@@ -47,8 +48,8 @@ pipeline {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('backend/backend') {
-                        sh 'mvn sonar:sonar -B ' +
-                           '-Dsonar.projectKey=${SONAR_PROJECT_KEY} ' +
+                        bat 'mvn sonar:sonar -B ' +
+                           '-Dsonar.projectKey=%SONAR_PROJECT_KEY% ' +
                            '-Dsonar.projectName=JemaaNadine ' +
                            '-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml'
                     }
@@ -67,7 +68,7 @@ pipeline {
         stage('Package') {
             steps {
                 dir('backend/backend') {
-                    sh 'mvn package -DskipTests -B'
+                    bat 'mvn package -DskipTests -B'
                 }
             }
         }
@@ -75,7 +76,7 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('backend/backend') {
-                    sh 'docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} .'
+                    bat 'docker build -t %DOCKER_IMAGE%:%DOCKER_TAG% .'
                 }
             }
         }
@@ -84,8 +85,8 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
                         usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
-                    sh 'docker push ${DOCKER_IMAGE}:${DOCKER_TAG}'
+                    bat 'docker login -u %DOCKER_USER% -p %DOCKER_PASS%'
+                    bat 'docker push %DOCKER_IMAGE%:%DOCKER_TAG%'
                 }
             }
         }
@@ -93,15 +94,15 @@ pipeline {
         // ── Docker direct-deploy stages: DISABLED, replaced by Kubernetes ─────
         // stage('Deploy MySQL (Docker)') {
         //     steps {
-        //         sh 'docker rm -f mysql || true'
-        //         sh 'docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
+        //         bat 'docker rm -f mysql || exit 0'
+        //         bat 'docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
         //     }
         // }
         // stage('Deploy Backend (Docker)') {
         //     steps {
-        //         sh 'docker rm -f backend-app || true'
-        //         sh 'docker pull nadinej/backend-app:latest'
-        //         sh 'docker run -d --name backend-app -p 8081:8080 --link mysql:mysql nadinej/backend-app:latest'
+        //         bat 'docker rm -f backend-app || exit 0'
+        //         bat 'docker pull nadinej/backend-app:latest'
+        //         bat 'docker run -d --name backend-app -p 8081:8080 --link mysql:mysql nadinej/backend-app:latest'
         //     }
         // }
         // ─────────────────────────────────────────────────────────────────────
@@ -109,9 +110,9 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 dir('k8s') {
-                    sh 'kubectl apply -f mysql-deployment.yaml'
-                    sh 'kubectl apply -f backend-deployment.yaml'
-                    sh 'kubectl rollout status deployment/backend-app --timeout=120s'
+                    bat 'kubectl apply -f mysql-deployment.yaml'
+                    bat 'kubectl apply -f backend-deployment.yaml'
+                    bat 'kubectl rollout status deployment/backend-app --timeout=120s'
                 }
             }
         }
