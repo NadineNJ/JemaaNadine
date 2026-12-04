@@ -123,15 +123,17 @@ pipeline {
         // }
         // ─────────────────────────────────────────────────────────────────────
 
-        stage('Deploy to Kubernetes') {
-            steps {
-                dir('k8s') {
-                    bat 'kubectl apply -f mysql-deployment.yaml'
-                    bat 'kubectl apply -f backend-deployment.yaml'
-                    bat 'kubectl rollout status deployment/backend-app --timeout=120s'
-                }
-            }
-        }
+        // ── Kubernetes: DISABLED (kubectl not installed on Jenkins Windows) ──
+        // stage('Deploy to Kubernetes') {
+        //     steps {
+        //         dir('k8s') {
+        //             bat 'kubectl apply -f mysql-deployment.yaml'
+        //             bat 'kubectl apply -f backend-deployment.yaml'
+        //             bat 'kubectl rollout status deployment/backend-app --timeout=120s'
+        //         }
+        //     }
+        // }
+        // ───────────────────────────────────────────────────────────────────
 
     }
 }
