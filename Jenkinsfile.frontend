@@ -1,34 +1,52 @@
 pipeline {
     agent any
 
-    environment {
-        DOCKER_IMAGE      = 'nadinej/frontend-app'
-        DOCKER_TAG        = 'latest'
-        SONAR_PROJECT_KEY = 'JemaaNadine-Frontend'
-        SONAR_HOST_URL    = 'http://localhost:9000'
+    options {
+        timestamps()
+        disableConcurrentBuilds()
     }
 
     stages {
-
-        stage('Checkout Git') {
+        stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/NadineNJ/JemaaNadine.git'
+                checkout scm
+            }
+        }
+
+        stage('Environment') {
+            steps {
+                // Node.js 22.22+ is required by Angular 22 and must be on the
+                // agent PATH (the Windows machine has it in C:\Program Files\nodejs).
+                bat 'node -v && npm -v'
             }
         }
 
         stage('Install Dependencies') {
             steps {
                 dir('frontend') {
-                    bat 'npm ci'
+                    bat 'npm ci --no-audit --no-fund'
                 }
             }
         }
 
-        stage('Tests') {
+        stage('Test & Coverage') {
             steps {
                 dir('frontend') {
+                    // angular.json enables lcov only + an 80% coverage threshold.
                     bat 'npm run test:ci'
+                }
+            }
+        }
+
+        stage('Normalize lcov paths') {
+            steps {
+                script {
+                    // The V8 coverage reporter writes Windows paths (src\app\...).
+                    // The Sonar scanner runs in a Linux container, so convert
+                    // them to forward slashes before the analysis.
+                    def lcovPath = 'frontend/coverage/frontend/lcov.info'
+                    def lcov = readFile lcovPath
+                    writeFile file: lcovPath, text: lcov.replace('\\', '/')
                 }
             }
         }
@@ -37,7 +55,14 @@ pipeline {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('frontend') {
-                        bat 'npx sonar-scanner'
+                        // The official SonarScanner image runs the analysis.
+                        // host.docker.internal lets the container reach the
+                        // SonarQube server published on the host port 9000.
+                        // withSonarQubeEnv exposes the token as SONAR_AUTH_TOKEN.
+                        // SCANNER_WORKDIR_PATH keeps report-task.txt inside the
+                        // mounted workspace (the image defaults to /tmp, which is
+                        // discarded with --rm) so waitForQualityGate can read it.
+                        bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_AUTH_TOKEN% -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
                     }
                 }
             }
@@ -45,7 +70,7 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                timeout(time: 10, unit: 'MINUTES') {
+                timeout(time: 5, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
                 }
             }
@@ -54,7 +79,7 @@ pipeline {
         stage('Build') {
             steps {
                 dir('frontend') {
-                    bat 'npm run build -- --configuration production'
+                    bat 'npm run build'
                 }
             }
         }
@@ -62,39 +87,15 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('frontend') {
-                    bat 'docker build -t %DOCKER_IMAGE%:%DOCKER_TAG% .'
+                    bat 'docker build -t nadinej/frontend-app:%BUILD_NUMBER% -t nadinej/frontend-app:latest .'
                 }
             }
         }
+    }
 
-        stage('Docker Push') {
-            steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    bat 'docker login -u %DOCKER_USER% -p %DOCKER_PASS%'
-                    bat 'docker push %DOCKER_IMAGE%:%DOCKER_TAG%'
-                }
-            }
+    post {
+        failure {
+            echo 'Frontend pipeline failed - check the tests, the coverage threshold and the Quality Gate.'
         }
-
-        // ── Docker direct-deploy: DISABLED, replaced by Kubernetes ─────
-        // stage('Deploy Frontend (Docker)') {
-        //     steps {
-        //         bat 'docker rm -f frontend-app || exit 0'
-        //         bat 'docker pull nadinej/frontend-app:latest'
-        //         bat 'docker run -d --name frontend-app -p 4200:80 nadinej/frontend-app:latest'
-        //     }
-        // }
-        // ─────────────────────────────────────────────────────────────────
-
-        stage('Deploy to Kubernetes') {
-            steps {
-                dir('k8s') {
-                    bat 'kubectl apply -f frontend-deployment.yaml'
-                    bat 'kubectl rollout status deployment/frontend-app --timeout=120s'
-                }
-            }
-        }
-
     }
 }

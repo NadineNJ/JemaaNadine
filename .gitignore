@@ -1,0 +1,24 @@
+# Node / Angular
+node_modules/
+dist/
+coverage/
+.angular/
+
+# Maven
+target/
+
+# Local secrets - never commit
+backend/src/main/resources/application-local.properties
+.env
+.sonar-token
+.scannerwork/
+.sonar/
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Generated reports
+docs/*.pdf

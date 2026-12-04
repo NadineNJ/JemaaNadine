@@ -32,12 +32,16 @@
     </scm>
     <properties>
         <java.version>21</java.version>
-        <!-- SonarQube: host url + token are injected by Jenkins (withSonarQubeEnv) -->
+        <!-- SonarQube settings used by the Maven scanner (sonar:sonar).
+             The Maven plugin does not read sonar-project.properties, so the
+             project key and the exclusions must also be declared here. -->
         <sonar.projectKey>JemaaNadine</sonar.projectKey>
         <sonar.projectName>JemaaNadine</sonar.projectName>
-        <sonar.exclusions>**/target/**,**/generated/**,**/config/**,**/dto/**,**/model/**,**/*Dto.java,**/*Model.java</sonar.exclusions>
-        <sonar.coverage.exclusions>**/target/**,**/generated/**,**/config/**,**/dto/**,**/model/**,**/entity/**,**/*Dto.java,**/*Model.java</sonar.coverage.exclusions>
-        <sonar.cpd.exclusions>**/target/**,**/generated/**,**/dto/**,**/model/**,**/entity/**</sonar.cpd.exclusions>
+        <sonar.exclusions>**/application-local.properties,**/target/**</sonar.exclusions>
+        <sonar.cpd.exclusions>**/entity/**</sonar.cpd.exclusions>
+        <sonar.coverage.exclusions>
+            **/entity/**,**/repository/**,**/config/**,**/BackendApplication.java
+        </sonar.coverage.exclusions>
     </properties>
     <dependencies>
         <dependency>
@@ -69,7 +73,6 @@
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- ADDED: in-memory DB for tests, so tests don't need MySQL -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
@@ -127,32 +130,24 @@
                     </execution>
                 </executions>
             </plugin>
-
-            <!-- ADDED: SonarQube scanner -->
             <plugin>
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
-                <version>3.11.0.3922</version>
+                <version>5.9.0.7382</version>
             </plugin>
-
-            <!-- ADDED: JaCoCo coverage -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.12</version>
-                <configuration>
-                    <includes>
-                        <include>tn/esprit/backend/**</include>
-                    </includes>
-                </configuration>
                 <executions>
                     <execution>
+                        <id>jacoco-prepare</id>
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
                     <execution>
-                        <id>report</id>
+                        <id>jacoco-report</id>
                         <phase>test</phase>
                         <goals>
                             <goal>report</goal>

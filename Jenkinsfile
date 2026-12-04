@@ -3,43 +3,27 @@ pipeline {
 
     tools {
         maven 'Maven3'
-        jdk 'JDK17'
+        jdk 'JDK21'
     }
 
-    environment {
-        DOCKER_IMAGE      = 'nadinej/backend-app'
-        DOCKER_TAG        = 'latest'
-        SONAR_PROJECT_KEY = 'JemaaNadine'
-        SONAR_HOST_URL    = 'http://localhost:9000'
+    options {
+        timestamps()
+        disableConcurrentBuilds()
     }
 
     stages {
-
-        stage('Checkout Git') {
+        stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/NadineNJ/JemaaNadine.git'
+                checkout scm
             }
         }
 
-        stage('Build') {
+        stage('Build, Test & Coverage') {
             steps {
-                dir('backend/backend') {
-                    bat 'mvn clean compile -B'
-                }
-            }
-        }
-
-        stage('Tests') {
-            steps {
-                dir('backend/backend') {
-                    bat 'mvn test -B'
-                }
-            }
-            post {
-                always {
-                    junit allowEmptyResults: true,
-                          testResults: 'backend/backend/target/surefire-reports/*.xml'
+                dir('backend') {
+                    // Runs the JUnit tests and generates the JaCoCo report
+                    // required by SonarQube (target/site/jacoco/jacoco.xml).
+                    bat 'mvn -B clean verify'
                 }
             }
         }
@@ -47,11 +31,10 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    dir('backend/backend') {
-                        bat 'mvn sonar:sonar -B ' +
-                           '-Dsonar.projectKey=%SONAR_PROJECT_KEY% ' +
-                           '-Dsonar.projectName=JemaaNadine ' +
-                           '-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml'
+                    dir('backend') {
+                        // The project key (JemaaNadine) and the exclusions are
+                        // declared in backend/pom.xml.
+                        bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar'
                     }
                 }
             }
@@ -59,61 +42,27 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                script {
-                    // Wait for SonarQube to finish processing, then check result
-                    echo "Waiting for SonarQube to process analysis..."
-                    sleep(time: 15, unit: 'SECONDS')
-                    
-                    // Use waitForQualityGate with immediate timeout to get current status
-                    timeout(time: 1, unit: 'MINUTES') {
-                        def qg = waitForQualityGate()
-                        if (qg.status != 'OK') {
-                            unstable("Quality Gate failed: ${qg.status}")
-                            echo "WARNING: Quality Gate status is ${qg.status}"
-                            echo "Check SonarQube dashboard: ${env.SONAR_HOST_URL}/dashboard?id=${env.SONAR_PROJECT_KEY}"
-                        } else {
-                            echo "Quality Gate passed!"
-                        }
-                    }
-                }
-            }
-        }
-
-        stage('Package') {
-            steps {
-                dir('backend/backend') {
-                    bat 'mvn package -DskipTests -B'
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
 
         stage('Docker Build') {
             steps {
-                dir('backend/backend') {
-                    bat 'docker build -t %DOCKER_IMAGE%:%DOCKER_TAG% .'
+                dir('backend') {
+                    bat 'docker build -t nadinej/backend-app:%BUILD_NUMBER% -t nadinej/backend-app:latest .'
                 }
             }
         }
+    }
 
-        stage('Docker Push') {
-            steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    bat 'docker login -u %DOCKER_USER% -p %DOCKER_PASS%'
-                    bat 'docker push %DOCKER_IMAGE%:%DOCKER_TAG%'
-                }
-            }
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
         }
-
-        stage('Deploy to Kubernetes') {
-            steps {
-                dir('k8s') {
-                    bat 'kubectl apply -f mysql-deployment.yaml'
-                    bat 'kubectl apply -f backend-deployment.yaml'
-                    bat 'kubectl rollout status deployment/backend-app --timeout=120s'
-                }
-            }
+        failure {
+            echo 'Backend pipeline failed - check the Quality Gate and the test report.'
         }
-
     }
 }
