@@ -90,7 +90,7 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('backend/backend') {
-                    bat 'docker build -t %DOCKER_IMAGE%:%DOCKER_TAG% .'
+                    bat '"C:/Users/jemaa/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" build -t %DOCKER_IMAGE%:%DOCKER_TAG% .'
                 }
             }
         }
@@ -99,18 +99,23 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
                         usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    bat 'docker login -u %DOCKER_USER% -p %DOCKER_PASS%'
-                    bat 'docker push %DOCKER_IMAGE%:%DOCKER_TAG%'
+                    bat '"C:/Users/jemaa/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" login -u %DOCKER_USER% -p %DOCKER_PASS%'
+                    bat '"C:/Users/jemaa/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" push %DOCKER_IMAGE%:%DOCKER_TAG%'
                 }
             }
         }
 
         stage('Deploy to Kubernetes') {
+            environment {
+                KUBECONFIG = 'C:/k8s-tools/kubeconfig'
+            }
             steps {
                 dir('k8s') {
-                    bat 'kubectl apply -f mysql-deployment.yaml'
-                    bat 'kubectl apply -f backend-deployment.yaml'
-                    bat 'kubectl rollout status deployment/backend-app --timeout=120s'
+                    bat 'C:/k8s-tools/kubectl.exe apply -f mysql-deployment.yaml'
+                    bat 'C:/k8s-tools/kubectl.exe rollout status deployment/mysql --timeout=300s'
+                    bat 'C:/k8s-tools/kind.exe load docker-image %DOCKER_IMAGE%:%DOCKER_TAG% --name jemaadine'
+                    bat 'C:/k8s-tools/kubectl.exe apply -f backend-deployment.yaml'
+                    bat 'C:/k8s-tools/kubectl.exe rollout status deployment/backend-app --timeout=300s'
                 }
             }
         }
