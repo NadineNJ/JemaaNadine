@@ -39,7 +39,7 @@ pipeline {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('backend/backend') {
-                        bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.projectName=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.scanner.skipJreProvisioning=true -Dsonar.qualitygate.wait=true -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
+                        bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.projectName=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.scanner.skipJreProvisioning=true -Dsonar.qualitygate.wait=true -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
                     }
                 }
             }
