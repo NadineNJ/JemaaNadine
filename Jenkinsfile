@@ -90,6 +90,22 @@ pipeline {
             }
         }
 
+        // ── Docker direct-deploy stages: DISABLED, replaced by Kubernetes ─────
+        // stage('Deploy MySQL (Docker)') {
+        //     steps {
+        //         sh 'docker rm -f mysql || true'
+        //         sh 'docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
+        //     }
+        // }
+        // stage('Deploy Backend (Docker)') {
+        //     steps {
+        //         sh 'docker rm -f backend-app || true'
+        //         sh 'docker pull nadinej/backend-app:latest'
+        //         sh 'docker run -d --name backend-app -p 8081:8080 --link mysql:mysql nadinej/backend-app:latest'
+        //     }
+        // }
+        // ─────────────────────────────────────────────────────────────────────
+
         stage('Deploy to Kubernetes') {
             steps {
                 dir('k8s') {
