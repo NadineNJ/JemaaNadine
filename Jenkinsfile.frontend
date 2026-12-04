@@ -2,8 +2,10 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = 'nadinej/frontend-app'
-        DOCKER_TAG   = 'latest'
+        DOCKER_IMAGE      = 'nadinej/frontend-app'
+        DOCKER_TAG        = 'latest'
+        SONAR_PROJECT_KEY = 'JemaaNadine-Frontend'
+        SONAR_HOST_URL    = 'http://localhost:9000'
     }
 
     stages {
@@ -26,7 +28,25 @@ pipeline {
         stage('Tests') {
             steps {
                 dir('frontend') {
-                    bat 'npm run test -- --run'
+                    bat 'npm run test:ci'
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    dir('frontend') {
+                        bat 'npx sonar-scanner'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
@@ -42,19 +62,30 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('frontend') {
-                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" build -t nadinej/frontend-app:latest .'
+                    bat 'docker build -t %DOCKER_IMAGE%:%DOCKER_TAG% .'
                 }
             }
         }
 
         stage('Docker Push') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" login -u %DOCKER_USER% -p %DOCKER_PASS%'
-                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" push nadinej/frontend-app:latest'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    bat 'docker login -u %DOCKER_USER% -p %DOCKER_PASS%'
+                    bat 'docker push %DOCKER_IMAGE%:%DOCKER_TAG%'
                 }
             }
         }
+
+        // ── Docker direct-deploy: DISABLED, replaced by Kubernetes ─────
+        // stage('Deploy Frontend (Docker)') {
+        //     steps {
+        //         bat 'docker rm -f frontend-app || exit 0'
+        //         bat 'docker pull nadinej/frontend-app:latest'
+        //         bat 'docker run -d --name frontend-app -p 4200:80 nadinej/frontend-app:latest'
+        //     }
+        // }
+        // ─────────────────────────────────────────────────────────────────
 
         stage('Deploy to Kubernetes') {
             steps {
