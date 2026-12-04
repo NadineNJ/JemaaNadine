@@ -7,8 +7,9 @@ pipeline {
     }
 
     environment {
-        DOCKER_IMAGE = 'nadinej/backend-app'
-        DOCKER_TAG   = 'latest'
+        DOCKER_IMAGE     = 'nadinej/backend-app'
+        DOCKER_TAG       = 'latest'
+        SONAR_PROJECT_KEY = 'JemaaNadine'
     }
 
     stages {
@@ -23,7 +24,7 @@ pipeline {
         stage('Build') {
             steps {
                 dir('backend/backend') {
-                    bat 'mvn clean compile -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
+                    sh 'mvn clean compile -B'
                 }
             }
         }
@@ -31,17 +32,34 @@ pipeline {
         stage('Tests') {
             steps {
                 dir('backend/backend') {
-                    bat 'mvn test -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
+                    sh 'mvn test -B'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true,
+                          testResults: 'backend/backend/target/surefire-reports/*.xml'
                 }
             }
         }
 
-        stage('SonarQube') {
+        stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('backend/backend') {
-                        bat 'mvn sonar:sonar -Dsonar.projectKey=JemaaNadine -Dsonar.projectName=JemaaNadine -Dsonar.host.url=http://localhost:9000 -Dsonar.token=sqp_d39d8722adb6e8839531a4e0c160822074cc394f -Dsonar.scanner.skipJreProvisioning=true -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
+                        sh 'mvn sonar:sonar -B ' +
+                           '-Dsonar.projectKey=${SONAR_PROJECT_KEY} ' +
+                           '-Dsonar.projectName=JemaaNadine ' +
+                           '-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml'
                     }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
@@ -49,7 +67,7 @@ pipeline {
         stage('Package') {
             steps {
                 dir('backend/backend') {
-                    bat 'mvn package -DskipTests -Dmaven.repo.local=C:\\Users\\jemaa\\.m2\\repository'
+                    sh 'mvn package -DskipTests -B'
                 }
             }
         }
@@ -57,49 +75,27 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('backend/backend') {
-                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" build -t nadinej/backend-app:latest .'
+                    sh 'docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} .'
                 }
             }
         }
 
         stage('Docker Push') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" login -u %DOCKER_USER% -p %DOCKER_PASS%'
-                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" push nadinej/backend-app:latest'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
+                    sh 'docker push ${DOCKER_IMAGE}:${DOCKER_TAG}'
                 }
             }
         }
 
-        // ── Docker direct-deploy stages commented out ──────────────────────────
-        // stage('Deploy MySQL') {
-        //     steps {
-        //         bat 'docker rm -f mysql || exit 0'
-        //         bat 'docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
-        //     }
-        // }
-        // stage('Deploy Backend') {
-        //     steps {
-        //         bat 'docker rm -f backend-app || exit 0'
-        //         bat 'docker pull nadinej/backend-app:latest'
-        //         bat 'docker run -d --name backend-app -p 8081:8080 --link mysql:mysql nadinej/backend-app:latest'
-        //     }
-        // }
-        // stage('Verify') {
-        //     steps {
-        //         bat 'docker ps'
-        //         sleep(time: 10, unit: 'SECONDS')
-        //         bat 'docker logs backend-app'
-        //     }
-        // }
-        // ──────────────────────────────────────────────────────────────────────
-
         stage('Deploy to Kubernetes') {
             steps {
                 dir('k8s') {
-                    bat 'kubectl apply -f mysql-deployment.yaml'
-                    bat 'kubectl apply -f backend-deployment.yaml'
-                    bat 'kubectl rollout status deployment/backend-app --timeout=120s'
+                    sh 'kubectl apply -f mysql-deployment.yaml'
+                    sh 'kubectl apply -f backend-deployment.yaml'
+                    sh 'kubectl rollout status deployment/backend-app --timeout=120s'
                 }
             }
         }

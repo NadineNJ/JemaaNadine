@@ -32,9 +32,12 @@
     </scm>
     <properties>
         <java.version>21</java.version>
+        <!-- SonarQube: projectKey/name stay; host url + token come from Jenkins (withSonarQubeEnv) -->
         <sonar.projectKey>JemaaNadine</sonar.projectKey>
         <sonar.projectName>JemaaNadine</sonar.projectName>
-        <sonar.host.url>http://localhost:9000</sonar.host.url>
+        <sonar.exclusions>**/target/**,**/generated/**,**/config/**,**/dto/**,**/model/**,**/*Dto.java,**/*Model.java</sonar.exclusions>
+        <sonar.coverage.exclusions>**/target/**,**/generated/**,**/config/**,**/dto/**,**/model/**,**/entity/**,**/*Dto.java,**/*Model.java</sonar.coverage.exclusions>
+        <sonar.cpd.exclusions>**/target/**,**/generated/**,**/dto/**,**/model/**,**/entity/**</sonar.cpd.exclusions>
     </properties>
     <dependencies>
         <dependency>
