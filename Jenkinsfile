@@ -60,15 +60,20 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 script {
-                    // Poll Quality Gate status (no webhook needed)
-                    sleep(time: 10, unit: 'SECONDS')
-                    def qg = waitForQualityGate()
-                    if (qg.status != 'OK') {
-                        unstable("Quality Gate failed: ${qg.status}")
-                        echo "WARNING: Quality Gate status is ${qg.status}"
-                        echo "Check SonarQube dashboard: ${env.SONAR_HOST_URL}/dashboard?id=${env.SONAR_PROJECT_KEY}"
-                    } else {
-                        echo "Quality Gate passed!"
+                    // Wait for SonarQube to finish processing, then check result
+                    echo "Waiting for SonarQube to process analysis..."
+                    sleep(time: 15, unit: 'SECONDS')
+                    
+                    // Use waitForQualityGate with immediate timeout to get current status
+                    timeout(time: 1, unit: 'MINUTES') {
+                        def qg = waitForQualityGate()
+                        if (qg.status != 'OK') {
+                            unstable("Quality Gate failed: ${qg.status}")
+                            echo "WARNING: Quality Gate status is ${qg.status}"
+                            echo "Check SonarQube dashboard: ${env.SONAR_HOST_URL}/dashboard?id=${env.SONAR_PROJECT_KEY}"
+                        } else {
+                            echo "Quality Gate passed!"
+                        }
                     }
                 }
             }
