@@ -10,7 +10,7 @@ pipeline {
         DOCKER_IMAGE      = 'nadinej/backend-app'
         DOCKER_TAG        = 'latest'
         SONAR_PROJECT_KEY = 'JemaaNadine'
-        SONAR_HOST_URL    = 'http://192.168.1.17:9000'
+        SONAR_HOST_URL    = 'http://localhost:9001'
     }
 
     stages {
