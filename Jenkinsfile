@@ -57,14 +57,22 @@ pipeline {
             }
         }
 
-        // Quality Gate: disabled (webhook unreachable), check results manually in SonarQube dashboard
-        // stage('Quality Gate') {
-        //     steps {
-        //         timeout(time: 10, unit: 'MINUTES') {
-        //             waitForQualityGate abortPipeline: true
-        //         }
-        //     }
-        // }
+        stage('Quality Gate') {
+            steps {
+                script {
+                    // Poll Quality Gate status (no webhook needed)
+                    sleep(time: 10, unit: 'SECONDS')
+                    def qg = waitForQualityGate()
+                    if (qg.status != 'OK') {
+                        unstable("Quality Gate failed: ${qg.status}")
+                        echo "WARNING: Quality Gate status is ${qg.status}"
+                        echo "Check SonarQube dashboard: ${env.SONAR_HOST_URL}/dashboard?id=${env.SONAR_PROJECT_KEY}"
+                    } else {
+                        echo "Quality Gate passed!"
+                    }
+                }
+            }
+        }
 
         stage('Package') {
             steps {
