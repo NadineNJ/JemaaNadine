@@ -1,0 +1,69 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_IMAGE = 'nadinej/frontend-app'
+        DOCKER_TAG   = 'latest'
+    }
+
+    stages {
+
+        stage('Checkout Git') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/NadineNJ/JemaaNadine.git'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('frontend') {
+                    bat 'npm ci'
+                }
+            }
+        }
+
+        stage('Tests') {
+            steps {
+                dir('frontend') {
+                    bat 'npm run test -- --run'
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('frontend') {
+                    bat 'npm run build -- --configuration production'
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                dir('frontend') {
+                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" build -t nadinej/frontend-app:latest .'
+                }
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" login -u %DOCKER_USER% -p %DOCKER_PASS%'
+                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" push nadinej/frontend-app:latest'
+                }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                dir('k8s') {
+                    bat 'kubectl apply -f frontend-deployment.yaml'
+                    bat 'kubectl rollout status deployment/frontend-app --timeout=120s'
+                }
+            }
+        }
+
+    }
+}

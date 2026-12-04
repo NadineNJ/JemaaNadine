@@ -8,10 +8,11 @@ pipeline {
 
     environment {
         DOCKER_IMAGE = 'nadinej/backend-app'
-        DOCKER_TAG = 'latest'
+        DOCKER_TAG   = 'latest'
     }
 
     stages {
+
         stage('Checkout Git') {
             steps {
                 git branch: 'main',
@@ -56,7 +57,7 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('backend/backend') {
-                    bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" build -t nadinej/backend-app:latest .'
+                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" build -t nadinej/backend-app:latest .'
                 }
             }
         }
@@ -64,33 +65,44 @@ pipeline {
         stage('Docker Push') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" login -u %DOCKER_USER% -p %DOCKER_PASS%'
-                    bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" push nadinej/backend-app:latest'
+                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" login -u %DOCKER_USER% -p %DOCKER_PASS%'
+                    bat '"C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" push nadinej/backend-app:latest'
                 }
             }
         }
 
-        stage('Deploy MySQL') {
+        // ── Docker direct-deploy stages commented out ──────────────────────────
+        // stage('Deploy MySQL') {
+        //     steps {
+        //         bat 'docker rm -f mysql || exit 0'
+        //         bat 'docker run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
+        //     }
+        // }
+        // stage('Deploy Backend') {
+        //     steps {
+        //         bat 'docker rm -f backend-app || exit 0'
+        //         bat 'docker pull nadinej/backend-app:latest'
+        //         bat 'docker run -d --name backend-app -p 8081:8080 --link mysql:mysql nadinej/backend-app:latest'
+        //     }
+        // }
+        // stage('Verify') {
+        //     steps {
+        //         bat 'docker ps'
+        //         sleep(time: 10, unit: 'SECONDS')
+        //         bat 'docker logs backend-app'
+        //     }
+        // }
+        // ──────────────────────────────────────────────────────────────────────
+
+        stage('Deploy to Kubernetes') {
             steps {
-                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" rm -f mysql || exit 0'
-                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" run -d --name mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=test_db -p 3306:3306 mysql:8.0'
+                dir('k8s') {
+                    bat 'kubectl apply -f mysql-deployment.yaml'
+                    bat 'kubectl apply -f backend-deployment.yaml'
+                    bat 'kubectl rollout status deployment/backend-app --timeout=120s'
+                }
             }
         }
 
-        stage('Deploy Backend') {
-            steps {
-                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" rm -f backend-app || exit 0'
-                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" pull nadinej/backend-app:latest'
-                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" run -d --name backend-app -p 8081:8080 --link mysql:mysql -e SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/test_db -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root nadinej/backend-app:latest'
-            }
-        }
-
-        stage('Verify') {
-            steps {
-                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" ps'
-                sleep(time: 10, unit: 'SECONDS')
-                bat '"C:\\\\Users\\\\jemaa\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.exe" logs backend-app'
-            }
-        }
     }
 }
