@@ -298,5 +298,5 @@ Le frontend est exposé sur le NodePort `30090`, le backend sur `30080`.
 | Build backend | Apache Maven |
 | Build frontend | npm / Angular CLI |
 | CI/CD | Jenkins |
-| Qualité | SonarQube 9.9 + JaCoCo + lcov |
+| Qualité | SonarQube Community + JaCoCo + lcov |
 | Conteneurisation | Docker, Kubernetes |
