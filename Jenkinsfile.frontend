@@ -9,33 +9,38 @@ pipeline {
     environment {
         SONAR_TOKEN     = 'sqa_1a31c09e70e97e34dd79d3d1c864acf5e899c8b3'
         DOCKERHUB_CREDS = credentials('dockerhub-creds')
+        // Set to "true" if any frontend file changed, checked once at start
+        FRONTEND_CHANGED = ''
     }
 
     stages {
-        stage('Install Dependencies') {
-            when {
-                anyOf {
-                    changeset 'frontend/**'
-                    changeset 'Jenkinsfile.frontend'
+        stage('Check Changes') {
+            steps {
+                script {
+                    def changedFiles = bat(
+                        script: 'git diff --name-only HEAD~1 HEAD',
+                        returnStdout: true
+                    ).trim()
+                    echo "Changed files:\n${changedFiles}"
+                    env.FRONTEND_CHANGED = changedFiles.split('\n').any { f ->
+                        f.startsWith('frontend/') || f == 'Jenkinsfile.frontend'
+                    } ? 'true' : 'false'
+                    echo "Frontend changed: ${env.FRONTEND_CHANGED}"
                 }
             }
+        }
+
+        stage('Install Dependencies') {
+            when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
-                    // node_modules lives in a named Docker volume (pure Linux fs) to avoid
-                    // EIO errors caused by rm -rf on a Windows-backed bind mount.
-                    // The npm-cache volume speeds up repeated downloads.
                     bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "npm-cache:/root/.npm" -v "frontend-node-modules:/app/node_modules" -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
                 }
             }
         }
 
         stage('Test & Coverage') {
-            when {
-                anyOf {
-                    changeset 'frontend/**'
-                    changeset 'Jenkinsfile.frontend'
-                }
-            }
+            when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
                     bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 --memory=2g --memory-swap=2g -e NODE_OPTIONS="--max-old-space-size=1024" -v "npm-cache:/root/.npm" -v "frontend-node-modules:/app/node_modules" -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run test:ci"'
@@ -44,12 +49,7 @@ pipeline {
         }
 
         stage('Normalize lcov paths') {
-            when {
-                anyOf {
-                    changeset 'frontend/**'
-                    changeset 'Jenkinsfile.frontend'
-                }
-            }
+            when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 script {
                     // Vitest on Windows writes back-slashes in SF: lines.
@@ -62,12 +62,7 @@ pipeline {
         }
 
         stage('SonarQube Analysis') {
-            when {
-                anyOf {
-                    changeset 'frontend/**'
-                    changeset 'Jenkinsfile.frontend'
-                }
-            }
+            when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('frontend') {
@@ -78,12 +73,7 @@ pipeline {
         }
 
         stage('Quality Gate') {
-            when {
-                anyOf {
-                    changeset 'frontend/**'
-                    changeset 'Jenkinsfile.frontend'
-                }
-            }
+            when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
                     // Requires a webhook in SonarQube pointing back to Jenkins.
@@ -93,12 +83,7 @@ pipeline {
         }
 
         stage('Build') {
-            when {
-                anyOf {
-                    changeset 'frontend/**'
-                    changeset 'Jenkinsfile.frontend'
-                }
-            }
+            when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
                     bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "frontend-node-modules:/app/node_modules" -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run build"'
@@ -107,12 +92,7 @@ pipeline {
         }
 
         stage('Docker Build & Push') {
-            when {
-                anyOf {
-                    changeset 'frontend/**'
-                    changeset 'Jenkinsfile.frontend'
-                }
-            }
+            when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
                     bat 'docker build -t nadinej/frontend-app:%BUILD_NUMBER% -t nadinej/frontend-app:latest .'
