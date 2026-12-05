@@ -36,10 +36,10 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                dir('backend') {
-                    // Project key, name and exclusions are declared in pom.xml.
-                    // The token is injected from the SONAR_TOKEN credential.
-                    bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=%SONAR_TOKEN%'
+                withSonarQubeEnv('SonarQube') {
+                    dir('backend') {
+                        bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=%SONAR_TOKEN%'
+                    }
                 }
             }
         }
