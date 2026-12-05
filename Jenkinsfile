@@ -59,9 +59,10 @@ pipeline {
                             def taskStatus = 'IN_PROGRESS'
                             while (taskStatus == 'IN_PROGRESS' || taskStatus == 'PENDING') {
                                 def raw = bat(returnStdout: true, script: "curl -s -f -H \"Authorization: Bearer %SONAR_AUTH_TOKEN%\" \"%SONAR_HOST_URL%/api/ce/task?id=${taskId}\"").trim()
-                                // Parse into plain Maps: a regex Matcher is not serializable
-                                // and would break the Jenkins CPS program across sleep.
-                                taskStatus = new groovy.json.JsonSlurperClassic().parseText(raw).task.status as String
+                                taskStatus = sonarTaskStatus(raw)
+                                if (taskStatus == null) {
+                                    error "Unexpected SonarQube Compute Engine response: ${raw}"
+                                }
                                 if (taskStatus == 'IN_PROGRESS' || taskStatus == 'PENDING') {
                                     sleep time: 5, unit: 'SECONDS'
                                 }
@@ -101,4 +102,12 @@ pipeline {
             echo 'Backend pipeline FAILED — check the Quality Gate result and the test report.'
         }
     }
+}
+
+// Matching must stay outside the CPS-transformed pipeline body: a
+// java.util.regex.Matcher is not serializable and breaks the program at sleep.
+@NonCPS
+def sonarTaskStatus(String response) {
+    def m = response =~ /"task"\s*:\s*\{[^}]*?"status"\s*:\s*"([A-Z_]+)"/
+    return m.find() ? m.group(1) : null
 }
