@@ -12,7 +12,7 @@ pipeline {
     }
 
     environment {
-        SONAR_TOKEN     = 'sqp_d39d8722adb6e8839531a4e0c160822074cc394f'
+        SONAR_TOKEN     = 'sqa_1a31c09e70e97e34dd79d3d1c864acf5e899c8b3'
         DOCKERHUB_CREDS_USR = 'nadinej'
         DOCKERHUB_CREDS_PSW = credentials('dockerhub-creds')
     }
