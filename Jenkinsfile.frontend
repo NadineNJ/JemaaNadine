@@ -21,11 +21,10 @@ pipeline {
             }
             steps {
                 dir('frontend') {
-                    // Delete node_modules inside the container to avoid EIO filesystem
-                    // corruption from previous failed runs, then do a clean install.
-                    // The npm-cache volume keeps downloaded tarballs so the network
-                    // download is still fast on subsequent runs.
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "npm-cache:/root/.npm" -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "rm -rf node_modules && npm ci --no-audit --no-fund"'
+                    // node_modules lives in a named Docker volume (pure Linux fs) to avoid
+                    // EIO errors caused by rm -rf on a Windows-backed bind mount.
+                    // The npm-cache volume speeds up repeated downloads.
+                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "npm-cache:/root/.npm" -v "frontend-node-modules:/app/node_modules" -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
                 }
             }
         }
@@ -39,10 +38,7 @@ pipeline {
             }
             steps {
                 dir('frontend') {
-                    // --memory and --memory-swap prevent Docker from being OOM-killed
-                    // during the v8 coverage pass (the previous crash cause).
-                    // NODE_OPTIONS limits the V8 heap to 1 GB inside the container.
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 --memory=2g --memory-swap=2g -e NODE_OPTIONS="--max-old-space-size=1024" -v "npm-cache:/root/.npm" -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run test:ci"'
+                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 --memory=2g --memory-swap=2g -e NODE_OPTIONS="--max-old-space-size=1024" -v "npm-cache:/root/.npm" -v "frontend-node-modules:/app/node_modules" -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run test:ci"'
                 }
             }
         }
@@ -105,7 +101,7 @@ pipeline {
             }
             steps {
                 dir('frontend') {
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run build"'
+                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "frontend-node-modules:/app/node_modules" -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run build"'
                 }
             }
         }
