@@ -33,7 +33,9 @@ pipeline {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "npm-cache:/root/.npm" -v "frontend-node-modules:/app/node_modules" -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
+                    // Run npm directly on the Windows agent — avoids all Docker
+                    // bind-mount EIO errors on Windows-backed volumes.
+                    bat 'npm ci --no-audit --no-fund'
                 }
             }
         }
@@ -42,7 +44,7 @@ pipeline {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 --memory=2g --memory-swap=2g -e NODE_OPTIONS="--max-old-space-size=1024" -v "npm-cache:/root/.npm" -v "frontend-node-modules:/app/node_modules" -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run test:ci"'
+                    bat 'npm run test:ci'
                 }
             }
         }
@@ -85,7 +87,7 @@ pipeline {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "frontend-node-modules:/app/node_modules" -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run build"'
+                    bat 'npm run build'
                 }
             }
         }
