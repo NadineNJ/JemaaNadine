@@ -7,21 +7,31 @@ pipeline {
     }
 
     environment {
-        SONAR_TOKEN     = 'sqa_1a31c09e70e97e34dd79d3d1c864acf5e899c8b3'
-        DOCKERHUB_CREDS = credentials('dockerhub-creds')
+        SONAR_TOKEN = credentials('sonar-token-frontend')
+        DOCKER_IMAGE = 'nadinej/frontend-app'
     }
 
     stages {
+        // ------------------------------------------------------------------ //
+        // 1. Detect whether the frontend or this Jenkinsfile changed
+        // ------------------------------------------------------------------ //
         stage('Check Changes') {
             steps {
                 script {
+                    // HEAD^ fails on the very first commit (shallow clone or
+                    // initial build).  Fall back to comparing against the
+                    // empty-tree SHA so the first run always builds.
                     def changedFiles = bat(
-                        script: 'git diff --name-only HEAD~1 HEAD',
+                        script: '''@echo off
+git diff --name-only HEAD^ HEAD 2>nul || git diff --name-only 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD''',
                         returnStdout: true
                     ).trim()
+
                     echo "Changed files:\n${changedFiles}"
+
                     def changed = changedFiles.split('\n').any { f ->
-                        f.trim().startsWith('frontend/') || f.trim() == 'Jenkinsfile.frontend'
+                        def line = f.trim()
+                        line.startsWith('frontend/') || line == 'Jenkinsfile.frontend'
                     }
                     env.FRONTEND_CHANGED = changed ? 'true' : 'false'
                     echo "Frontend changed: ${env.FRONTEND_CHANGED}"
@@ -29,79 +39,119 @@ pipeline {
             }
         }
 
+        // ------------------------------------------------------------------ //
+        // 2. Install npm dependencies
+        // ------------------------------------------------------------------ //
         stage('Install Dependencies') {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
-                    // Run npm directly on the Windows agent — avoids all Docker
-                    // bind-mount EIO errors on Windows-backed volumes.
                     bat 'npm ci --no-audit --no-fund'
                 }
             }
         }
 
+        // ------------------------------------------------------------------ //
+        // 3. Run Vitest unit tests and collect v8 coverage (lcov format)
+        // ------------------------------------------------------------------ //
         stage('Test & Coverage') {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
+                    // vitest run --coverage  →  coverage/frontend/lcov.info
                     bat 'npm run test:ci'
                 }
             }
         }
 
+        // ------------------------------------------------------------------ //
+        // 4. Fix Windows back-slashes in SF: lines so SonarQube can read them
+        // ------------------------------------------------------------------ //
         stage('Normalize lcov paths') {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 script {
-                    // Vitest on Windows writes back-slashes in SF: lines.
-                    // The SonarQube scanner expects forward slashes.
                     def lcovPath = 'frontend/coverage/frontend/lcov.info'
-                    def lcov = readFile lcovPath
+                    def lcov = readFile(lcovPath)
                     writeFile file: lcovPath, text: lcov.replace('\\', '/')
                 }
             }
         }
 
+        // ------------------------------------------------------------------ //
+        // 5. Static analysis with SonarQube
+        //    Uses the official sonar-scanner-cli Docker image so no local
+        //    scanner installation is required on the agent.
+        // ------------------------------------------------------------------ //
         stage('SonarQube Analysis') {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    dir('frontend') {
-                        bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_TOKEN% -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
+                    // Build an absolute, forward-slash path that Docker can mount.
+                    // WORKSPACE is set by Jenkins and always points to the root
+                    // of the checked-out repository.
+                    script {
+                        def frontendDir = "${env.WORKSPACE}\\frontend".replace('\\', '/')
+                        bat """docker run --rm ^
+  -e SONAR_HOST_URL=http://host.docker.internal:9000 ^
+  -e SONAR_TOKEN=%SONAR_TOKEN% ^
+  -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork ^
+  -v "${frontendDir}:/usr/src" ^
+  -w /usr/src ^
+  sonarsource/sonar-scanner-cli"""
                     }
                 }
             }
         }
 
+        // ------------------------------------------------------------------ //
+        // 6. Wait for SonarQube to process and enforce the Quality Gate
+        // ------------------------------------------------------------------ //
         stage('Quality Gate') {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
-                    // Requires a webhook in SonarQube pointing back to Jenkins.
+                    // Requires a webhook in SonarQube → Administration → Webhooks
+                    // pointing to: http://<jenkins-host>/sonarqube-webhook/
                     waitForQualityGate abortPipeline: true
                 }
             }
         }
 
+        // ------------------------------------------------------------------ //
+        // 7. Production Angular build (validates bundle budgets)
+        // ------------------------------------------------------------------ //
         stage('Build') {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
+                    // ng build --configuration production (default in angular.json)
                     bat 'npm run build'
                 }
             }
         }
 
+        // ------------------------------------------------------------------ //
+        // 8. Build Docker image and push to Docker Hub
+        //    The Dockerfile runs its own npm ci + ng build inside the container
+        //    so the dist/ from stage 7 is not needed here — both images are
+        //    identical, but the Jenkins build in stage 7 catches budget errors
+        //    early without waiting for Docker.
+        // ------------------------------------------------------------------ //
         stage('Docker Build & Push') {
             when { environment name: 'FRONTEND_CHANGED', value: 'true' }
             steps {
                 dir('frontend') {
-                    bat 'docker build -t nadinej/frontend-app:%BUILD_NUMBER% -t nadinej/frontend-app:latest .'
-                    withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USR', passwordVariable: 'DOCKER_PSW')]) {
+                    bat 'docker build -t %DOCKER_IMAGE%:%BUILD_NUMBER% -t %DOCKER_IMAGE%:latest .'
+                    withCredentials([usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USR',
+                        passwordVariable: 'DOCKER_PSW'
+                    )]) {
                         bat 'docker login -u %DOCKER_USR% -p %DOCKER_PSW%'
+                        bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
+                        bat 'docker push %DOCKER_IMAGE%:latest'
                     }
-                    bat 'docker push nadinej/frontend-app:%BUILD_NUMBER%'
-                    bat 'docker push nadinej/frontend-app:latest'
                 }
             }
         }
@@ -112,7 +162,22 @@ pipeline {
             echo 'Frontend pipeline passed. Image pushed to Docker Hub.'
         }
         failure {
-            echo 'Frontend pipeline FAILED — check the tests, coverage threshold, or Quality Gate.'
+            echo 'Frontend pipeline FAILED — check test output, coverage threshold, Quality Gate, or Docker build log.'
+        }
+        always {
+            // Archive the coverage report so it is visible in the Jenkins UI.
+            script {
+                if (env.FRONTEND_CHANGED == 'true') {
+                    publishHTML(target: [
+                        allowMissing         : true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll              : true,
+                        reportDir            : 'frontend/coverage/frontend',
+                        reportFiles          : 'index.html',
+                        reportName           : 'Frontend Coverage Report'
+                    ])
+                }
+            }
         }
     }
 }
