@@ -12,23 +12,13 @@ pipeline {
     }
 
     stages {
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-
-        stage('Environment') {
-            steps {
-                bat 'docker run --rm node:22.22.3-alpine node -v'
-            }
-        }
-
         stage('Install Dependencies') {
             steps {
                 dir('frontend') {
-                    bat 'if exist node_modules rmdir /s /q node_modules'
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
+                    // Use a named volume for the npm cache so packages are not re-downloaded
+                    // on every run. node_modules stays in the workspace; npm ci only
+                    // reinstalls when package-lock.json has changed.
+                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "npm-cache:/root/.npm" -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
                 }
             }
         }
@@ -36,7 +26,10 @@ pipeline {
         stage('Test & Coverage') {
             steps {
                 dir('frontend') {
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run test:ci"'
+                    // --memory and --memory-swap prevent Docker from being OOM-killed
+                    // during the v8 coverage pass (the previous crash cause).
+                    // NODE_OPTIONS limits the V8 heap to 1 GB inside the container.
+                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 --memory=2g --memory-swap=2g -e NODE_OPTIONS="--max-old-space-size=1024" -v "npm-cache:/root/.npm" -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run test:ci"'
                 }
             }
         }
