@@ -66,9 +66,6 @@ pipeline {
     }
 
     post {
-        always {
-            junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
-        }
         success {
             echo 'Backend pipeline passed. Image pushed to Docker Hub.'
         }
