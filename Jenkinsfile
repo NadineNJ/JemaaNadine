@@ -58,12 +58,10 @@ pipeline {
                         timeout(time: 5, unit: 'MINUTES') {
                             def taskStatus = 'IN_PROGRESS'
                             while (taskStatus == 'IN_PROGRESS' || taskStatus == 'PENDING') {
-                                def raw = bat(returnStdout: true, script: "curl -s -H \"Authorization: Bearer %SONAR_AUTH_TOKEN%\" \"%SONAR_HOST_URL%/api/ce/task?id=${taskId}\"").trim()
-                                def m = raw =~ /"task"\s*:\s*\{[^}]*?"status"\s*:\s*"([A-Z_]+)"/
-                                if (!m.find()) {
-                                    error "Unexpected SonarQube Compute Engine response: ${raw}"
-                                }
-                                taskStatus = m.group(1)
+                                def raw = bat(returnStdout: true, script: "curl -s -f -H \"Authorization: Bearer %SONAR_AUTH_TOKEN%\" \"%SONAR_HOST_URL%/api/ce/task?id=${taskId}\"").trim()
+                                // Parse into plain Maps: a regex Matcher is not serializable
+                                // and would break the Jenkins CPS program across sleep.
+                                taskStatus = new groovy.json.JsonSlurperClassic().parseText(raw).task.status as String
                                 if (taskStatus == 'IN_PROGRESS' || taskStatus == 'PENDING') {
                                     sleep time: 5, unit: 'SECONDS'
                                 }
