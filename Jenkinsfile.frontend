@@ -13,17 +13,30 @@ pipeline {
 
     stages {
         stage('Install Dependencies') {
+            when {
+                anyOf {
+                    changeset 'frontend/**'
+                    changeset 'Jenkinsfile.frontend'
+                }
+            }
             steps {
                 dir('frontend') {
-                    // Use a named volume for the npm cache so packages are not re-downloaded
-                    // on every run. node_modules stays in the workspace; npm ci only
-                    // reinstalls when package-lock.json has changed.
-                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "npm-cache:/root/.npm" -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
+                    // Delete node_modules inside the container to avoid EIO filesystem
+                    // corruption from previous failed runs, then do a clean install.
+                    // The npm-cache volume keeps downloaded tarballs so the network
+                    // download is still fast on subsequent runs.
+                    bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "npm-cache:/root/.npm" -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "rm -rf node_modules && npm ci --no-audit --no-fund"'
                 }
             }
         }
 
         stage('Test & Coverage') {
+            when {
+                anyOf {
+                    changeset 'frontend/**'
+                    changeset 'Jenkinsfile.frontend'
+                }
+            }
             steps {
                 dir('frontend') {
                     // --memory and --memory-swap prevent Docker from being OOM-killed
@@ -35,6 +48,12 @@ pipeline {
         }
 
         stage('Normalize lcov paths') {
+            when {
+                anyOf {
+                    changeset 'frontend/**'
+                    changeset 'Jenkinsfile.frontend'
+                }
+            }
             steps {
                 script {
                     // Vitest on Windows writes back-slashes in SF: lines.
@@ -47,6 +66,12 @@ pipeline {
         }
 
         stage('SonarQube Analysis') {
+            when {
+                anyOf {
+                    changeset 'frontend/**'
+                    changeset 'Jenkinsfile.frontend'
+                }
+            }
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('frontend') {
@@ -57,6 +82,12 @@ pipeline {
         }
 
         stage('Quality Gate') {
+            when {
+                anyOf {
+                    changeset 'frontend/**'
+                    changeset 'Jenkinsfile.frontend'
+                }
+            }
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
                     // Requires a webhook in SonarQube pointing back to Jenkins.
@@ -66,6 +97,12 @@ pipeline {
         }
 
         stage('Build') {
+            when {
+                anyOf {
+                    changeset 'frontend/**'
+                    changeset 'Jenkinsfile.frontend'
+                }
+            }
             steps {
                 dir('frontend') {
                     bat 'docker run --rm --user 0 --dns 8.8.8.8 --dns 8.8.4.4 -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run build"'
@@ -74,6 +111,12 @@ pipeline {
         }
 
         stage('Docker Build & Push') {
+            when {
+                anyOf {
+                    changeset 'frontend/**'
+                    changeset 'Jenkinsfile.frontend'
+                }
+            }
             steps {
                 dir('frontend') {
                     bat 'docker build -t nadinej/frontend-app:%BUILD_NUMBER% -t nadinej/frontend-app:latest .'

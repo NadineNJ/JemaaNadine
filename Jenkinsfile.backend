@@ -19,12 +19,24 @@ pipeline {
 
     stages {
         stage('Checkout') {
+            when {
+                anyOf {
+                    changeset 'backend/**'
+                    changeset 'Jenkinsfile.backend'
+                }
+            }
             steps {
                 checkout scm
             }
         }
 
         stage('Build, Test & Coverage') {
+            when {
+                anyOf {
+                    changeset 'backend/**'
+                    changeset 'Jenkinsfile.backend'
+                }
+            }
             steps {
                 dir('backend') {
                     // Compiles, runs JUnit tests and generates JaCoCo XML coverage report
@@ -35,6 +47,12 @@ pipeline {
         }
 
         stage('SonarQube Analysis') {
+            when {
+                anyOf {
+                    changeset 'backend/**'
+                    changeset 'Jenkinsfile.backend'
+                }
+            }
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('backend') {
@@ -45,6 +63,12 @@ pipeline {
         }
 
         stage('Quality Gate') {
+            when {
+                anyOf {
+                    changeset 'backend/**'
+                    changeset 'Jenkinsfile.backend'
+                }
+            }
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
                     // Waits for SonarQube to finish processing and checks the gate.
@@ -55,6 +79,12 @@ pipeline {
         }
 
         stage('Docker Build & Push') {
+            when {
+                anyOf {
+                    changeset 'backend/**'
+                    changeset 'Jenkinsfile.backend'
+                }
+            }
             steps {
                 dir('backend') {
                     bat 'docker build -t nadinej/backend-app:%BUILD_NUMBER% -t nadinej/backend-app:latest .'
