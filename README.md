@@ -142,7 +142,7 @@ npm run test:ci
 ```
 
 - 10 fichiers de test, **69 tests**, 0 échec.
-- Couverture : 100 % statements / 100 % functions / 100 % lines / 97,19 % branches.
+- Couverture : 100 % statements / 100 % functions / 100 % lines / 85,71 % branches.
 - Seuil minimal imposé par `angular.json` : 80 %.
 - Rapport lcov : `coverage/frontend/lcov.info`.
 
@@ -205,8 +205,15 @@ Le job existant peut aussi utiliser `Jenkinsfile`, identique à `Jenkinsfile.bac
 
 Points d'attention :
 
-- Le plugin NodeJS n'est pas nécessaire : Node.js 22.22+ doit être dans le `PATH` de l'agent.
-- `withSonarQubeEnv` expose le jeton sous le nom `SONAR_AUTH_TOKEN` (et non `SONAR_TOKEN`).
+- Le plugin NodeJS n'est pas nécessaire : l'étape `Environment` télécharge Node.js
+  **22.23.5** dans `.tools/` du workspace (si absent) et le place en tête du `PATH`, car
+  Angular 22 exige Node ≥ 22.22.3.
+- **Aucun jeton n'est stocké dans le dépôt.** Les deux pipelines lisent le jeton fourni par
+  la configuration serveur Jenkins : `withSonarQubeEnv` l'expose sous le nom
+  `SONAR_AUTH_TOKEN` (et non `SONAR_TOKEN`).
+- `Jenkinsfile` (racine) est identique à `Jenkinsfile.backend`.
+- Le pipeline frontend enchaîne : Checkout, Environment (`node -v`), Install, Test &
+  Coverage, Normalize lcov, SonarQube Analysis, Quality Gate, Build, Docker.
 - Le scanner frontend tourne dans `sonarsource/sonar-scanner-cli` avec
   `SCANNER_WORKDIR_PATH=/usr/src/.scannerwork` afin que `report-task.txt` reste dans le
   workspace pour l'étape Quality Gate.

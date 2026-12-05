@@ -7,14 +7,50 @@ pipeline {
     }
 
     environment {
-        SONAR_TOKEN  = credentials('sonar-token-frontend')
         DOCKER_IMAGE = 'nadinej/frontend-app'
     }
 
     stages {
 
         // ------------------------------------------------------------------ //
-        // 1. Install npm dependencies
+        // 1. Checkout the repository
+        // ------------------------------------------------------------------ //
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        // 2. Provision Node.js and show the version used by the build
+        // ------------------------------------------------------------------ //
+        stage('Environment') {
+            steps {
+                script {
+                    // Angular 22 requires Node >= 22.22.3. The agent may ship an
+                    // older Node, so download a pinned Node runtime into the
+                    // workspace on first use and prepend it to PATH.
+                    def nodeVersion = '22.23.5'
+                    def toolsDir = "${env.WORKSPACE}\\.tools"
+                    def nodeDir = "${toolsDir}\\node-v${nodeVersion}-win-x64"
+                    if (!fileExists("${nodeDir}\\node.exe")) {
+                        bat """
+                            if not exist "${toolsDir}" mkdir "${toolsDir}"
+                            curl -fsSL -o "${toolsDir}\\node.zip" "https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-win-x64.zip" || exit /b 1
+                            tar -xf "${toolsDir}\\node.zip" -C "${toolsDir}" || exit /b 1
+                            del "${toolsDir}\\node.zip"
+                        """
+                    }
+                    env.NODE_HOME = nodeDir
+                    env.PATH = "${nodeDir};${env.PATH}"
+                    bat 'node -v'
+                    bat 'npm -v'
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        // 3. Install npm dependencies
         // ------------------------------------------------------------------ //
         stage('Install Dependencies') {
             steps {
@@ -25,7 +61,7 @@ pipeline {
         }
 
         // ------------------------------------------------------------------ //
-        // 2. Run Vitest unit tests and collect v8 coverage (lcov format)
+        // 4. Run Vitest unit tests and collect v8 coverage (lcov format)
         // ------------------------------------------------------------------ //
         stage('Test & Coverage') {
             steps {
@@ -36,7 +72,7 @@ pipeline {
         }
 
         // ------------------------------------------------------------------ //
-        // 3. Fix Windows back-slashes in SF: lines so SonarQube can read them
+        // 5. Fix Windows back-slashes in SF: lines so SonarQube can read them
         // ------------------------------------------------------------------ //
         stage('Normalize lcov paths') {
             steps {
@@ -49,27 +85,29 @@ pipeline {
         }
 
         // ------------------------------------------------------------------ //
-        // 4. Static analysis with SonarQube
+        // 6. Static analysis with SonarQube
         // ------------------------------------------------------------------ //
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    script {
-                        def frontendDir = "${env.WORKSPACE}\\frontend".replace('\\', '/')
-                        bat """docker run --rm ^
+                timeout(time: 15, unit: 'MINUTES') {
+                    withSonarQubeEnv('SonarQube') {
+                        script {
+                            def frontendDir = "${env.WORKSPACE}\\frontend".replace('\\', '/')
+                            bat """docker run --rm ^
   -e SONAR_HOST_URL=http://host.docker.internal:9000 ^
-  -e SONAR_TOKEN=%SONAR_TOKEN% ^
+  -e SONAR_TOKEN=%SONAR_AUTH_TOKEN% ^
   -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork ^
   -v "${frontendDir}:/usr/src" ^
   -w /usr/src ^
   sonarsource/sonar-scanner-cli"""
+                        }
                     }
                 }
             }
         }
 
         // ------------------------------------------------------------------ //
-        // 5. Wait for SonarQube Quality Gate result
+        // 7. Wait for SonarQube Quality Gate result
         // ------------------------------------------------------------------ //
         stage('Quality Gate') {
             steps {
@@ -80,7 +118,7 @@ pipeline {
         }
 
         // ------------------------------------------------------------------ //
-        // 6. Production Angular build (validates bundle budgets)
+        // 8. Production Angular build (validates bundle budgets)
         // ------------------------------------------------------------------ //
         stage('Build') {
             steps {
@@ -91,7 +129,7 @@ pipeline {
         }
 
         // ------------------------------------------------------------------ //
-        // 7. Build Docker image and push to Docker Hub
+        // 9. Build Docker image and push to Docker Hub
         // ------------------------------------------------------------------ //
         stage('Docker Build & Push') {
             steps {

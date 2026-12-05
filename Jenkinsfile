@@ -3,43 +3,31 @@ pipeline {
 
     tools {
         maven 'Maven3'
-        jdk 'JDK17'
+        jdk 'JDK21'
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
     }
 
     environment {
-        DOCKER_IMAGE      = 'nadinej/backend-app'
-        DOCKER_TAG        = 'latest'
-        SONAR_PROJECT_KEY = 'JemaaNadine'
-        SONAR_HOST_URL    = 'http://localhost:9001'
+        DOCKER_IMAGE = 'nadinej/backend-app'
     }
 
     stages {
-
-        stage('Checkout Git') {
+        stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/NadineNJ/JemaaNadine.git'
+                checkout scm
             }
         }
 
-        stage('Build') {
+        stage('Build, Test & Coverage') {
             steps {
-                dir('backend/backend') {
-                    bat 'mvn clean compile -B'
-                }
-            }
-        }
-
-        stage('Tests') {
-            steps {
-                dir('backend/backend') {
-                    bat 'mvn test -B'
-                }
-            }
-            post {
-                always {
-                    junit allowEmptyResults: true,
-                          testResults: 'backend/backend/target/surefire-reports/*.xml'
+                dir('backend') {
+                    // Compiles, runs JUnit tests and generates JaCoCo XML coverage report
+                    // at target/site/jacoco/jacoco.xml (required by SonarQube).
+                    bat 'mvn -B clean verify'
                 }
             }
         }
@@ -47,12 +35,10 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    dir('backend/backend') {
-                        bat 'mvn verify sonar:sonar -B ' +
-                           '-Dsonar.projectKey=%SONAR_PROJECT_KEY% ' +
-                           '-Dsonar.projectName=JemaaNadine ' +
-                           '-Dsonar.host.url=%SONAR_HOST_URL% ' +
-                           '-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml'
+                    dir('backend') {
+                        // The token and the server URL come from the Jenkins SonarQube
+                        // server configuration: never hard-code them in the repository.
+                        bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=%SONAR_HOST_URL% -Dsonar.token=%SONAR_AUTH_TOKEN%'
                     }
                 }
             }
@@ -60,61 +46,37 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                script {
-                    echo "Waiting for SonarQube to process analysis..."
-                    sleep(time: 15, unit: 'SECONDS')
-                    timeout(time: 1, unit: 'MINUTES') {
-                        def qg = waitForQualityGate()
-                        if (qg.status != 'OK') {
-                            unstable("Quality Gate failed: ${qg.status}")
-                            echo "WARNING: Quality Gate status is ${qg.status}"
-                            echo "Check SonarQube dashboard: ${env.SONAR_HOST_URL}/dashboard?id=${env.SONAR_PROJECT_KEY}"
-                        } else {
-                            echo "Quality Gate passed!"
-                        }
+                timeout(time: 5, unit: 'MINUTES') {
+                    // Waits for SonarQube to finish processing and checks the gate.
+                    // Requires a webhook configured in SonarQube pointing to Jenkins.
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Docker Build & Push') {
+            steps {
+                dir('backend') {
+                    bat 'docker build -t %DOCKER_IMAGE%:%BUILD_NUMBER% -t %DOCKER_IMAGE%:latest .'
+                    withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USR', passwordVariable: 'DOCKER_PSW')]) {
+                        bat 'docker login -u %DOCKER_USR% -p %DOCKER_PSW%'
+                        bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
+                        bat 'docker push %DOCKER_IMAGE%:latest'
                     }
                 }
             }
         }
+    }
 
-        stage('Package') {
-            steps {
-                dir('backend/backend') {
-                    bat 'mvn package -DskipTests -B'
-                }
-            }
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
         }
-
-        // ── Docker stages: DISABLED (Docker not installed on Jenkins Windows) ──
-        // stage('Docker Build') {
-        //     steps {
-        //         dir('backend/backend') {
-        //             bat 'docker build -t %DOCKER_IMAGE%:%DOCKER_TAG% .'
-        //         }
-        //     }
-        // }
-        // stage('Docker Push') {
-        //     steps {
-        //         withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
-        //                 usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-        //             bat 'docker login -u %DOCKER_USER% -p %DOCKER_PASS%'
-        //             bat 'docker push %DOCKER_IMAGE%:%DOCKER_TAG%'
-        //         }
-        //     }
-        // }
-        // ───────────────────────────────────────────────────────────────────
-
-        // ── Kubernetes: DISABLED (kubectl not installed on Jenkins Windows) ──
-        // stage('Deploy to Kubernetes') {
-        //     steps {
-        //         dir('k8s') {
-        //             bat 'kubectl apply -f mysql-deployment.yaml'
-        //             bat 'kubectl apply -f backend-deployment.yaml'
-        //             bat 'kubectl rollout status deployment/backend-app --timeout=120s'
-        //         }
-        //     }
-        // }
-        // ───────────────────────────────────────────────────────────────────
-
+        success {
+            echo 'Backend pipeline passed. Image pushed to Docker Hub.'
+        }
+        failure {
+            echo 'Backend pipeline FAILED — check the Quality Gate result and the test report.'
+        }
     }
 }

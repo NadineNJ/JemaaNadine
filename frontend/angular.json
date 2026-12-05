@@ -74,7 +74,9 @@
               "src/app/**/*.spec.ts",
               "src/app/models/**",
               "src/app/app.config.ts",
-              "src/app/app.routes.ts"
+              "src/app/app.routes.ts",
+              "src/test-setup.ts",
+              "src/vitest.d.ts"
             ],
             "coverageThresholds": {
               "statements": 80,

@@ -14,6 +14,8 @@ export default defineConfig({
       exclude: [
         'src/**/*.spec.ts',
         'src/main.ts',
+        'src/test-setup.ts',
+        'src/vitest.d.ts',
         'src/app/app.config.ts',
         'src/app/app.routes.ts',
         'src/app/models/**',

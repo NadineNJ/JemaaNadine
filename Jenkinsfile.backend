@@ -12,31 +12,17 @@ pipeline {
     }
 
     environment {
-        SONAR_TOKEN     = 'sqa_1a31c09e70e97e34dd79d3d1c864acf5e899c8b3'
-        DOCKERHUB_CREDS_USR = 'nadinej'
-        DOCKERHUB_CREDS_PSW = credentials('dockerhub-creds')
+        DOCKER_IMAGE = 'nadinej/backend-app'
     }
 
     stages {
         stage('Checkout') {
-            when {
-                anyOf {
-                    changeset 'backend/**'
-                    changeset 'Jenkinsfile.backend'
-                }
-            }
             steps {
                 checkout scm
             }
         }
 
         stage('Build, Test & Coverage') {
-            when {
-                anyOf {
-                    changeset 'backend/**'
-                    changeset 'Jenkinsfile.backend'
-                }
-            }
             steps {
                 dir('backend') {
                     // Compiles, runs JUnit tests and generates JaCoCo XML coverage report
@@ -47,28 +33,18 @@ pipeline {
         }
 
         stage('SonarQube Analysis') {
-            when {
-                anyOf {
-                    changeset 'backend/**'
-                    changeset 'Jenkinsfile.backend'
-                }
-            }
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('backend') {
-                        bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=%SONAR_TOKEN%'
+                        // The token and the server URL come from the Jenkins SonarQube
+                        // server configuration: never hard-code them in the repository.
+                        bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=%SONAR_HOST_URL% -Dsonar.token=%SONAR_AUTH_TOKEN%'
                     }
                 }
             }
         }
 
         stage('Quality Gate') {
-            when {
-                anyOf {
-                    changeset 'backend/**'
-                    changeset 'Jenkinsfile.backend'
-                }
-            }
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
                     // Waits for SonarQube to finish processing and checks the gate.
@@ -79,26 +55,23 @@ pipeline {
         }
 
         stage('Docker Build & Push') {
-            when {
-                anyOf {
-                    changeset 'backend/**'
-                    changeset 'Jenkinsfile.backend'
-                }
-            }
             steps {
                 dir('backend') {
-                    bat 'docker build -t nadinej/backend-app:%BUILD_NUMBER% -t nadinej/backend-app:latest .'
+                    bat 'docker build -t %DOCKER_IMAGE%:%BUILD_NUMBER% -t %DOCKER_IMAGE%:latest .'
                     withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USR', passwordVariable: 'DOCKER_PSW')]) {
                         bat 'docker login -u %DOCKER_USR% -p %DOCKER_PSW%'
+                        bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
+                        bat 'docker push %DOCKER_IMAGE%:latest'
                     }
-                    bat 'docker push nadinej/backend-app:%BUILD_NUMBER%'
-                    bat 'docker push nadinej/backend-app:latest'
                 }
             }
         }
     }
 
     post {
+        always {
+            junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
+        }
         success {
             echo 'Backend pipeline passed. Image pushed to Docker Hub.'
         }

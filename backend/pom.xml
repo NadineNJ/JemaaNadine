@@ -39,6 +39,8 @@
         <sonar.projectName>JemaaNadine</sonar.projectName>
         <sonar.exclusions>**/application-local.properties,**/target/**</sonar.exclusions>
         <sonar.cpd.exclusions>**/entity/**</sonar.cpd.exclusions>
+        <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <sonar.junit.reportPaths>target/surefire-reports</sonar.junit.reportPaths>
         <sonar.coverage.exclusions>
             **/entity/**,**/repository/**,**/config/**,**/BackendApplication.java
         </sonar.coverage.exclusions>
@@ -138,7 +140,9 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.12</version>
+                <!-- 0.8.16 supports recent JDKs (up to Java 25) while keeping
+                     the Java 21 target used in CI. -->
+                <version>0.8.16</version>
                 <executions>
                     <execution>
                         <id>jacoco-prepare</id>
