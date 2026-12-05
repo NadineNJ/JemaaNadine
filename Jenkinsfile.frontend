@@ -24,18 +24,24 @@ pipeline {
             }
         }
 
-        stage('Install Dependencies') {
-            steps {
-                dir('frontend') {
-                    bat 'docker run --rm -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
-                }
+       stage('Install Dependencies') {
+  steps {
+    dir('frontend') {
+      bat 'if exist node_modules rmdir /s /q node_modules'
+      bat '''
+        docker run --rm -v "%CD%:/app" -w /app node:22.22.3-alpine ^
+          sh -c "npm ci --no-audit --no-fund --no-bin-links"
+      '''
+    }
+  }
+
             }
         }
 
         stage('Test & Coverage') {
             steps {
                 dir('frontend') {
-                    bat 'docker run --rm -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run test:ci"'
+                    bat 'docker run --rm -v "%cd%:/app" -w /app --user 0 node:22.22.3-alpine sh -c "npm run test:ci"'
                 }
             }
         }
@@ -74,7 +80,7 @@ pipeline {
         stage('Build') {
             steps {
                 dir('frontend') {
-                    bat 'docker run --rm -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run build"'
+                    bat 'docker run --rm -v "%cd%:/app" -w /app --user 0 node:22.22.3-alpine sh -c "npm run build"'
                 }
             }
         }
