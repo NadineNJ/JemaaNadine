@@ -7,8 +7,70 @@ import { Entreprise } from '../../models/entreprise.model';
 @Component({
   selector: 'app-entreprises',
   imports: [FormsModule],
-  templateUrl: './entreprises.html',
-  styleUrl: './entreprises.css'
+  template: `
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">🏢 Entreprises</h1>
+      <p class="page-subtitle">Gérer les entreprises et leurs informations</p>
+    </div>
+    <button class="btn btn-primary" (click)="openAdd()">+ Ajouter</button>
+  </div>
+
+  @if (showForm()) {
+    <div class="form-card">
+      <h3 class="form-title">{{ editMode() ? 'Modifier' : 'Nouvelle' }} Entreprise</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="entreprise-nom">Nom</label>
+          <input id="entreprise-nom" type="text" [value]="current().nom" (input)="update('nom', $any($event.target).value)" placeholder="Nom de l'entreprise" />
+        </div>
+        <div class="form-group">
+          <label for="entreprise-adresse">Adresse</label>
+          <input id="entreprise-adresse" type="text" [value]="current().adresse" (input)="update('adresse', $any($event.target).value)" placeholder="Adresse" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" (click)="save()">{{ editMode() ? 'Mettre à jour' : 'Enregistrer' }}</button>
+        <button class="btn btn-secondary" (click)="cancel()">Annuler</button>
+      </div>
+    </div>
+  }
+
+  <div class="card">
+    @if (entreprises().length === 0) {
+      <div class="empty">
+        <div class="empty-icon">🏢</div>
+        <p>Aucune entreprise enregistrée</p>
+      </div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Nom</th><th>Adresse</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of entreprises(); track e.id) {
+            <tr>
+              <td><span class="badge">{{ e.id }}</span></td>
+              <td><strong>{{ e.nom }}</strong></td>
+              <td>{{ e.adresse }}</td>
+              <td>
+                <div class="actions">
+                  <button class="btn btn-secondary btn-sm" (click)="edit(e)">✏️ Modifier</button>
+                  <button class="btn btn-danger btn-sm" (click)="delete(e.id!)">🗑️ Supprimer</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>
+`,
+  styles: [`.page { padding: 32px; max-width: 960px; }`]
 })
 export class EntreprisesComponent extends CrudPage<Entreprise> {
   protected readonly service = inject(EntrepriseService);
