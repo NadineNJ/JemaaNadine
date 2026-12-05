@@ -217,8 +217,9 @@ Points d'attention :
 - Le scanner frontend tourne dans `sonarsource/sonar-scanner-cli` avec
   `SCANNER_WORKDIR_PATH=/usr/src/.scannerwork` afin que `report-task.txt` reste dans le
   workspace pour l'étape Quality Gate.
-- Un webhook SonarQube doit pointer vers
-  `http://host.docker.internal:8082/sonarqube-webhook/`.
+- L'étape Quality Gate attend la fin de la tâche SonarQube via l'API (`/api/ce/task`)
+  avant d'appeler `waitForQualityGate` : SonarQube 26 refuse les webhooks qui pointent vers
+  une adresse privée ou loopback (`host.docker.internal`), donc aucun webhook n'est requis.
 
 ---
 

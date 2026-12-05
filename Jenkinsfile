@@ -46,10 +46,34 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    // Waits for SonarQube to finish processing and checks the gate.
-                    // Requires a webhook configured in SonarQube pointing to Jenkins.
-                    waitForQualityGate abortPipeline: true
+                withSonarQubeEnv('SonarQube') {
+                    script {
+                        // SonarQube 26 refuses webhooks that resolve to private or
+                        // loopback addresses, so wait for the Compute Engine task
+                        // through the Web API. Once it is finished, the first
+                        // waitForQualityGate check returns the gate without a webhook.
+                        def report = readFile('backend/target/sonar/report-task.txt')
+                        def taskId = (report =~ /ceTaskId=(\S+)/)[0][1]
+
+                        timeout(time: 5, unit: 'MINUTES') {
+                            def taskStatus = 'IN_PROGRESS'
+                            while (taskStatus == 'IN_PROGRESS' || taskStatus == 'PENDING') {
+                                def raw = bat(returnStdout: true, script: "curl -s -H \"Authorization: Bearer %SONAR_AUTH_TOKEN%\" \"%SONAR_HOST_URL%/api/ce/task?id=${taskId}\"").trim()
+                                def m = raw =~ /"task"\s*:\s*\{[^}]*?"status"\s*:\s*"([A-Z_]+)"/
+                                if (!m.find()) {
+                                    error "Unexpected SonarQube Compute Engine response: ${raw}"
+                                }
+                                taskStatus = m.group(1)
+                                if (taskStatus == 'IN_PROGRESS' || taskStatus == 'PENDING') {
+                                    sleep time: 5, unit: 'SECONDS'
+                                }
+                            }
+                            if (taskStatus != 'SUCCESS') {
+                                error "SonarQube analysis failed with status ${taskStatus}"
+                            }
+                        }
+                        waitForQualityGate abortPipeline: true
+                    }
                 }
             }
         }
