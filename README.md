@@ -198,8 +198,8 @@ Interface : **http://localhost:9000** (identifiants par défaut `admin` / `admin
 
 | Job | Script | Contenu |
 |---|---|---|
-| `JemaaNadine-Backend` | `Jenkinsfile.backend` | Maven, JUnit, JaCoCo, Sonar, Docker |
-| `JemaaNadine-Frontend` | `Jenkinsfile.frontend` | Node 22, Vitest, lcov, Sonar, build, Docker |
+| `backend-pipeline` | `Jenkinsfile.backend` | Maven, JUnit, JaCoCo, Sonar, Docker |
+| `frontend-pipeline` | `Jenkinsfile.frontend` | Node 22, Vitest, lcov, Sonar, build, Docker |
 
 Le job existant peut aussi utiliser `Jenkinsfile`, identique à `Jenkinsfile.backend`.
 
