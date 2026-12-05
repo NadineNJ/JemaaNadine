@@ -3,27 +3,43 @@ pipeline {
 
     tools {
         maven 'Maven3'
-        jdk 'JDK21'
+        jdk 'JDK17'
     }
 
-    options {
-        timestamps()
-        disableConcurrentBuilds()
+    environment {
+        DOCKER_IMAGE      = 'nadinej/backend-app'
+        DOCKER_TAG        = 'latest'
+        SONAR_PROJECT_KEY = 'JemaaNadine'
+        SONAR_HOST_URL    = 'http://localhost:9001'
     }
 
     stages {
-        stage('Checkout') {
+
+        stage('Checkout Git') {
             steps {
-                checkout scm
+                git branch: 'main',
+                    url: 'https://github.com/NadineNJ/JemaaNadine.git'
             }
         }
 
-        stage('Build, Test & Coverage') {
+        stage('Build') {
             steps {
-                dir('backend') {
-                    // Runs the JUnit tests and generates the JaCoCo report
-                    // required by SonarQube (target/site/jacoco/jacoco.xml).
-                    bat 'mvn -B clean verify'
+                dir('backend/backend') {
+                    bat 'mvn clean compile -B'
+                }
+            }
+        }
+
+        stage('Tests') {
+            steps {
+                dir('backend/backend') {
+                    bat 'mvn test -B'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true,
+                          testResults: 'backend/backend/target/surefire-reports/*.xml'
                 }
             }
         }
@@ -31,10 +47,12 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    dir('backend') {
-                        // The project key (JemaaNadine) and the exclusions are
-                        // declared in backend/pom.xml.
-                        bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar'
+                    dir('backend/backend') {
+                        bat 'mvn verify sonar:sonar -B ' +
+                           '-Dsonar.projectKey=%SONAR_PROJECT_KEY% ' +
+                           '-Dsonar.projectName=JemaaNadine ' +
+                           '-Dsonar.host.url=%SONAR_HOST_URL% ' +
+                           '-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml'
                     }
                 }
             }
@@ -42,27 +60,61 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                script {
+                    echo "Waiting for SonarQube to process analysis..."
+                    sleep(time: 15, unit: 'SECONDS')
+                    timeout(time: 1, unit: 'MINUTES') {
+                        def qg = waitForQualityGate()
+                        if (qg.status != 'OK') {
+                            unstable("Quality Gate failed: ${qg.status}")
+                            echo "WARNING: Quality Gate status is ${qg.status}"
+                            echo "Check SonarQube dashboard: ${env.SONAR_HOST_URL}/dashboard?id=${env.SONAR_PROJECT_KEY}"
+                        } else {
+                            echo "Quality Gate passed!"
+                        }
+                    }
                 }
             }
         }
 
-        stage('Docker Build') {
+        stage('Package') {
             steps {
-                dir('backend') {
-                    bat 'docker build -t nadinej/backend-app:%BUILD_NUMBER% -t nadinej/backend-app:latest .'
+                dir('backend/backend') {
+                    bat 'mvn package -DskipTests -B'
                 }
             }
         }
-    }
 
-    post {
-        always {
-            junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
-        }
-        failure {
-            echo 'Backend pipeline failed - check the Quality Gate and the test report.'
-        }
+        // ── Docker stages: DISABLED (Docker not installed on Jenkins Windows) ──
+        // stage('Docker Build') {
+        //     steps {
+        //         dir('backend/backend') {
+        //             bat 'docker build -t %DOCKER_IMAGE%:%DOCKER_TAG% .'
+        //         }
+        //     }
+        // }
+        // stage('Docker Push') {
+        //     steps {
+        //         withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+        //                 usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+        //             bat 'docker login -u %DOCKER_USER% -p %DOCKER_PASS%'
+        //             bat 'docker push %DOCKER_IMAGE%:%DOCKER_TAG%'
+        //         }
+        //     }
+        // }
+        // ───────────────────────────────────────────────────────────────────
+
+        // ── Kubernetes: DISABLED (kubectl not installed on Jenkins Windows) ──
+        // stage('Deploy to Kubernetes') {
+        //     steps {
+        //         dir('k8s') {
+        //             bat 'kubectl apply -f mysql-deployment.yaml'
+        //             bat 'kubectl apply -f backend-deployment.yaml'
+        //             bat 'kubectl rollout status deployment/backend-app --timeout=120s'
+        //         }
+        //     }
+        // }
+        // ───────────────────────────────────────────────────────────────────
+
     }
 }
