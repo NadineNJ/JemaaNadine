@@ -20,15 +20,14 @@ pipeline {
 
         stage('Environment') {
             steps {
-                // Node.js 22+ is required by Angular 22. Must be on the agent PATH.
-                bat 'node -v && npm -v'
+                bat 'docker run --rm node:22.22.3-alpine node -v'
             }
         }
 
         stage('Install Dependencies') {
             steps {
                 dir('frontend') {
-                    bat 'npm ci --no-audit --no-fund'
+                    bat 'docker run --rm -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
                 }
             }
         }
@@ -36,9 +35,7 @@ pipeline {
         stage('Test & Coverage') {
             steps {
                 dir('frontend') {
-                    // Vitest runs once (--watch=false) and writes lcov to
-                    // coverage/frontend/lcov.info (configured in angular.json).
-                    bat 'npm run test:ci'
+                    bat 'docker run --rm -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run test:ci"'
                 }
             }
         }
@@ -77,7 +74,7 @@ pipeline {
         stage('Build') {
             steps {
                 dir('frontend') {
-                    bat 'npm run build'
+                    bat 'docker run --rm -v "%cd%:/app" -w /app node:22.22.3-alpine sh -c "npm run build"'
                 }
             }
         }
