@@ -9,8 +9,6 @@ pipeline {
     environment {
         SONAR_TOKEN     = 'sqa_1a31c09e70e97e34dd79d3d1c864acf5e899c8b3'
         DOCKERHUB_CREDS = credentials('dockerhub-creds')
-        // Set to "true" if any frontend file changed, checked once at start
-        FRONTEND_CHANGED = ''
     }
 
     stages {
@@ -22,9 +20,10 @@ pipeline {
                         returnStdout: true
                     ).trim()
                     echo "Changed files:\n${changedFiles}"
-                    env.FRONTEND_CHANGED = changedFiles.split('\n').any { f ->
-                        f.startsWith('frontend/') || f == 'Jenkinsfile.frontend'
-                    } ? 'true' : 'false'
+                    def changed = changedFiles.split('\n').any { f ->
+                        f.trim().startsWith('frontend/') || f.trim() == 'Jenkinsfile.frontend'
+                    }
+                    env.FRONTEND_CHANGED = changed ? 'true' : 'false'
                     echo "Frontend changed: ${env.FRONTEND_CHANGED}"
                 }
             }
