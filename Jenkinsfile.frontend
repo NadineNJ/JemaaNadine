@@ -24,17 +24,12 @@ pipeline {
             }
         }
 
-       stage('Install Dependencies') {
-  steps {
-    dir('frontend') {
-      bat 'if exist node_modules rmdir /s /q node_modules'
-      bat '''
-        docker run --rm -v "%CD%:/app" -w /app node:22.22.3-alpine ^
-          sh -c "npm ci --no-audit --no-fund --no-bin-links"
-      '''
-    }
-  }
-
+        stage('Install Dependencies') {
+            steps {
+                dir('frontend') {
+                    bat 'if exist node_modules rmdir /s /q node_modules'
+                    bat 'docker run --rm --user 0 -v "%CD%:/app" -w /app node:22.22.3-alpine sh -c "npm ci --no-audit --no-fund"'
+                }
             }
         }
 
