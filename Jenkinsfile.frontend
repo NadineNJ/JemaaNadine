@@ -7,8 +7,8 @@ pipeline {
     }
 
     environment {
-        SONAR_TOKEN     = credentials('SONAR_TOKEN')      // ID: SONAR_TOKEN  (Secret text)
-        DOCKERHUB_CREDS = credentials('dockerhub-creds')  // ID: dockerhub-creds  (Username+password)
+        SONAR_TOKEN     = 'sqa_1a31c09e70e97e34dd79d3d1c864acf5e899c8b3'
+        DOCKERHUB_CREDS = credentials('dockerhub-creds')
     }
 
     stages {
@@ -57,12 +57,10 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                dir('frontend') {
-                    // sonar-scanner-cli Docker image runs the analysis.
-                    // host.docker.internal lets the container reach SonarQube on the host.
-                    // The .scannerwork dir is kept inside the mounted workspace so that
-                    // the report-task.txt is accessible to waitForQualityGate.
-                    bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_TOKEN% -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
+                withSonarQubeEnv('SonarQube') {
+                    dir('frontend') {
+                        bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_TOKEN% -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
+                    }
                 }
             }
         }
@@ -88,7 +86,9 @@ pipeline {
             steps {
                 dir('frontend') {
                     bat 'docker build -t nadinej/frontend-app:%BUILD_NUMBER% -t nadinej/frontend-app:latest .'
-                    bat 'docker login -u %DOCKERHUB_CREDS_USR% -p %DOCKERHUB_CREDS_PSW%'
+                    withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USR', passwordVariable: 'DOCKER_PSW')]) {
+                        bat 'docker login -u %DOCKER_USR% -p %DOCKER_PSW%'
+                    }
                     bat 'docker push nadinej/frontend-app:%BUILD_NUMBER%'
                     bat 'docker push nadinej/frontend-app:latest'
                 }
