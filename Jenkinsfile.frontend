@@ -119,14 +119,12 @@ pipeline {
             echo 'Frontend pipeline FAILED — check test output, coverage threshold, Quality Gate, or Docker build log.'
         }
         always {
-            publishHTML(target: [
-                allowMissing         : true,
-                alwaysLinkToLastBuild: true,
-                keepAll              : true,
-                reportDir            : 'frontend/coverage/frontend',
-                reportFiles          : 'index.html',
-                reportName           : 'Frontend Coverage Report'
-            ])
+            // Archive the raw lcov so it can be downloaded from the build page.
+            // Install the "HTML Publisher" plugin if you want a rendered report.
+            archiveArtifacts(
+                artifacts: 'frontend/coverage/frontend/lcov.info',
+                allowEmptyArchive: true
+            )
         }
     }
 }
