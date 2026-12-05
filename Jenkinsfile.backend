@@ -12,8 +12,9 @@ pipeline {
     }
 
     environment {
-        SONAR_TOKEN     = credentials('SONAR_TOKEN')      // ID: SONAR_TOKEN  (Secret text)
-        DOCKERHUB_CREDS = credentials('dockerhub-creds')  // ID: dockerhub-creds  (Username+password)
+        SONAR_TOKEN     = 'sqp_d39d8722adb6e8839531a4e0c160822074cc394f'
+        DOCKERHUB_CREDS_USR = 'nadinej'
+        DOCKERHUB_CREDS_PSW = credentials('dockerhub-creds')
     }
 
     stages {
@@ -57,7 +58,9 @@ pipeline {
             steps {
                 dir('backend') {
                     bat 'docker build -t nadinej/backend-app:%BUILD_NUMBER% -t nadinej/backend-app:latest .'
-                    bat 'docker login -u %DOCKERHUB_CREDS_USR% -p %DOCKERHUB_CREDS_PSW%'
+                    withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USR', passwordVariable: 'DOCKER_PSW')]) {
+                        bat 'docker login -u %DOCKER_USR% -p %DOCKER_PSW%'
+                    }
                     bat 'docker push nadinej/backend-app:%BUILD_NUMBER%'
                     bat 'docker push nadinej/backend-app:latest'
                 }
