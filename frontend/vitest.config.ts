@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    pool: 'vmThreads',
     include: ['src/**/*.spec.ts'],
     coverage: {
       provider: 'v8',
