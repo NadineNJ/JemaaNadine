@@ -6,6 +6,11 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    environment {
+        SONAR_TOKEN     = credentials('SONAR_TOKEN')      // ID: SONAR_TOKEN  (Secret text)
+        DOCKERHUB_CREDS = credentials('dockerhub-creds')  // ID: dockerhub-creds  (Username+password)
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -15,8 +20,7 @@ pipeline {
 
         stage('Environment') {
             steps {
-                // Node.js 22.22+ is required by Angular 22 and must be on the
-                // agent PATH (the Windows machine has it in C:\Program Files\nodejs).
+                // Node.js 22+ is required by Angular 22. Must be on the agent PATH.
                 bat 'node -v && npm -v'
             }
         }
@@ -32,7 +36,8 @@ pipeline {
         stage('Test & Coverage') {
             steps {
                 dir('frontend') {
-                    // angular.json enables lcov only + an 80% coverage threshold.
+                    // Vitest runs once (--watch=false) and writes lcov to
+                    // coverage/frontend/lcov.info (configured in angular.json).
                     bat 'npm run test:ci'
                 }
             }
@@ -41,9 +46,8 @@ pipeline {
         stage('Normalize lcov paths') {
             steps {
                 script {
-                    // The V8 coverage reporter writes Windows paths (src\app\...).
-                    // The Sonar scanner runs in a Linux container, so convert
-                    // them to forward slashes before the analysis.
+                    // Vitest on Windows writes back-slashes in SF: lines.
+                    // The SonarQube scanner expects forward slashes.
                     def lcovPath = 'frontend/coverage/frontend/lcov.info'
                     def lcov = readFile lcovPath
                     writeFile file: lcovPath, text: lcov.replace('\\', '/')
@@ -53,17 +57,12 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    dir('frontend') {
-                        // The official SonarScanner image runs the analysis.
-                        // host.docker.internal lets the container reach the
-                        // SonarQube server published on the host port 9000.
-                        // withSonarQubeEnv exposes the token as SONAR_AUTH_TOKEN.
-                        // SCANNER_WORKDIR_PATH keeps report-task.txt inside the
-                        // mounted workspace (the image defaults to /tmp, which is
-                        // discarded with --rm) so waitForQualityGate can read it.
-                        bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_AUTH_TOKEN% -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
-                    }
+                dir('frontend') {
+                    // sonar-scanner-cli Docker image runs the analysis.
+                    // host.docker.internal lets the container reach SonarQube on the host.
+                    // The .scannerwork dir is kept inside the mounted workspace so that
+                    // the report-task.txt is accessible to waitForQualityGate.
+                    bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_TOKEN% -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
                 }
             }
         }
@@ -71,6 +70,7 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
+                    // Requires a webhook in SonarQube pointing back to Jenkins.
                     waitForQualityGate abortPipeline: true
                 }
             }
@@ -84,18 +84,24 @@ pipeline {
             }
         }
 
-        stage('Docker Build') {
+        stage('Docker Build & Push') {
             steps {
                 dir('frontend') {
                     bat 'docker build -t nadinej/frontend-app:%BUILD_NUMBER% -t nadinej/frontend-app:latest .'
+                    bat 'docker login -u %DOCKERHUB_CREDS_USR% -p %DOCKERHUB_CREDS_PSW%'
+                    bat 'docker push nadinej/frontend-app:%BUILD_NUMBER%'
+                    bat 'docker push nadinej/frontend-app:latest'
                 }
             }
         }
     }
 
     post {
+        success {
+            echo 'Frontend pipeline passed. Image pushed to Docker Hub.'
+        }
         failure {
-            echo 'Frontend pipeline failed - check the tests, the coverage threshold and the Quality Gate.'
+            echo 'Frontend pipeline FAILED — check the tests, coverage threshold, or Quality Gate.'
         }
     }
 }

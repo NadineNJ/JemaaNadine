@@ -11,6 +11,11 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    environment {
+        SONAR_TOKEN     = credentials('SONAR_TOKEN')      // ID: SONAR_TOKEN  (Secret text)
+        DOCKERHUB_CREDS = credentials('dockerhub-creds')  // ID: dockerhub-creds  (Username+password)
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -21,8 +26,8 @@ pipeline {
         stage('Build, Test & Coverage') {
             steps {
                 dir('backend') {
-                    // Runs the JUnit tests and generates the JaCoCo report
-                    // required by SonarQube (target/site/jacoco/jacoco.xml).
+                    // Compiles, runs JUnit tests and generates JaCoCo XML coverage report
+                    // at target/site/jacoco/jacoco.xml (required by SonarQube).
                     bat 'mvn -B clean verify'
                 }
             }
@@ -30,12 +35,10 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    dir('backend') {
-                        // The project key (JemaaNadine) and the exclusions are
-                        // declared in backend/pom.xml.
-                        bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar'
-                    }
+                dir('backend') {
+                    // Project key, name and exclusions are declared in pom.xml.
+                    // The token is injected from the SONAR_TOKEN credential.
+                    bat 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=%SONAR_TOKEN%'
                 }
             }
         }
@@ -43,15 +46,20 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
+                    // Waits for SonarQube to finish processing and checks the gate.
+                    // Requires a webhook configured in SonarQube pointing to Jenkins.
                     waitForQualityGate abortPipeline: true
                 }
             }
         }
 
-        stage('Docker Build') {
+        stage('Docker Build & Push') {
             steps {
                 dir('backend') {
                     bat 'docker build -t nadinej/backend-app:%BUILD_NUMBER% -t nadinej/backend-app:latest .'
+                    bat 'docker login -u %DOCKERHUB_CREDS_USR% -p %DOCKERHUB_CREDS_PSW%'
+                    bat 'docker push nadinej/backend-app:%BUILD_NUMBER%'
+                    bat 'docker push nadinej/backend-app:latest'
                 }
             }
         }
@@ -61,8 +69,11 @@ pipeline {
         always {
             junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
         }
+        success {
+            echo 'Backend pipeline passed. Image pushed to Docker Hub.'
+        }
         failure {
-            echo 'Backend pipeline failed - check the Quality Gate and the test report.'
+            echo 'Backend pipeline FAILED — check the Quality Gate result and the test report.'
         }
     }
 }
