@@ -42,8 +42,20 @@ JemaaNadine/
 ├── sonar/                    # SonarQube + PostgreSQL (docker-compose)
 ├── Jenkinsfile.backend       # Pipeline CI backend
 ├── Jenkinsfile.frontend      # Pipeline CI frontend
+├── docs/                     # Rapport Word/PDF et captures d'écran
 └── README.md
 ```
+
+---
+
+## Rapport
+
+Le rapport détaillé du projet (CI/CD, SonarQube, Kubernetes, captures d'écran) est disponible dans :
+
+- `docs/Rapport-DevOps-JemaaNadine.docx` (Word)
+- `docs/Rapport-DevOps-JemaaNadine.pdf` (version PDF)
+
+Il est généré par `docs/generate_report.py` à partir des captures de `docs/captures-final/`.
 
 ---
 
@@ -190,7 +202,8 @@ cd sonar
 docker compose up -d
 ```
 
-Interface : **http://localhost:9000** (identifiants par défaut `admin` / `admin`).
+Interface : **http://localhost:9000** (compte administrateur local ; le mot de passe est défini
+lors de l'installation et n'est jamais versionné).
 
 ---
 

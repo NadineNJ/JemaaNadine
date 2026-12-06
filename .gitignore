@@ -7,6 +7,9 @@ coverage/
 # Maven
 target/
 
+# Local tool runtime (Node, Sonar scanner)
+.tools/
+
 # Local secrets - never commit
 backend/src/main/resources/application-local.properties
 .env
