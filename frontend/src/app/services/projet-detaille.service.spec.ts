@@ -8,7 +8,7 @@ import { ProjetDetailleService } from './projet-detaille.service';
 import { ProjetDetaille } from '../models/projet-detaille.model';
 
 describe('ProjetDetailleService', () => {
-  const api = 'http://localhost:8080/projet-detaille';
+  const api = '/api/projet-detaille';
   let service: ProjetDetailleService;
   let httpMock: HttpTestingController;
 

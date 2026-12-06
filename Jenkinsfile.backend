@@ -13,6 +13,10 @@ pipeline {
 
     environment {
         DOCKER_IMAGE = 'nadinej/backend-app'
+        // Jenkins runs as LocalSystem, so the user PATH is not inherited.
+        KUBECTL    = 'C:\\Users\\jemaa\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\kubectl.exe'
+        KUBECONFIG = 'C:\\Users\\jemaa\\.kube\\config'
+        K8S_NODE   = 'jemaadine-control-plane'
     }
 
     stages {
@@ -77,16 +81,35 @@ pipeline {
             }
         }
 
-        stage('Docker Build & Push') {
+        stage('Docker Image (local)') {
             steps {
                 dir('backend') {
+                    // Build only: the image is loaded directly into the kind
+                    // cluster by the Kubernetes stage below.
                     bat 'docker build -t %DOCKER_IMAGE%:%BUILD_NUMBER% -t %DOCKER_IMAGE%:latest .'
-                    withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USR', passwordVariable: 'DOCKER_PSW')]) {
-                        bat 'docker login -u %DOCKER_USR% -p %DOCKER_PSW%'
-                        bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
-                        bat 'docker push %DOCKER_IMAGE%:latest'
-                    }
                 }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                // Historique : l'ancienne étape poussait l'image vers Docker
+                // Hub. Conservée en commentaire pour montrer l'approche
+                // initiale ; le déploiement se fait maintenant sur Kubernetes.
+                // withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USR', passwordVariable: 'DOCKER_PSW')]) {
+                //     bat 'docker login -u %DOCKER_USR% -p %DOCKER_PSW%'
+                //     bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
+                //     bat 'docker push %DOCKER_IMAGE%:latest'
+                // }
+                bat """
+                    docker save %DOCKER_IMAGE%:%BUILD_NUMBER% | docker exec -i %K8S_NODE% ctr -n k8s.io images import -
+                    "%KUBECTL%" apply -f "%WORKSPACE%\\k8s\\mysql-deployment.yaml"
+                    "%KUBECTL%" apply -f "%WORKSPACE%\\k8s\\backend-deployment.yaml"
+                    "%KUBECTL%" set image deployment/backend-app backend-app=%DOCKER_IMAGE%:%BUILD_NUMBER%
+                    "%KUBECTL%" rollout status deployment/backend-app --timeout=180s
+                    "%KUBECTL%" get pods -l app=backend-app -o wide
+                    "%KUBECTL%" get service backend-service
+                """
             }
         }
     }
@@ -96,7 +119,7 @@ pipeline {
             junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
         }
         success {
-            echo 'Backend pipeline passed. Image pushed to Docker Hub.'
+            echo 'Backend pipeline passed. Application deployed to Kubernetes.'
         }
         failure {
             echo 'Backend pipeline FAILED — check the Quality Gate result and the test report.'

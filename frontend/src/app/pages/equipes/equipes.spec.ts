@@ -10,8 +10,8 @@ import { Equipe } from '../../models/equipe.model';
 import { Entreprise } from '../../models/entreprise.model';
 
 describe('EquipesComponent', () => {
-  const equipeApi = 'http://localhost:8080/equipe';
-  const entrepriseApi = 'http://localhost:8080/entreprise';
+  const equipeApi = '/api/equipe';
+  const entrepriseApi = '/api/entreprise';
   let fixture: ComponentFixture<EquipesComponent>;
   let component: EquipesComponent;
   let httpMock: HttpTestingController;

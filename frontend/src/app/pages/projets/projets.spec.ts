@@ -9,7 +9,7 @@ import { ProjetsComponent } from './projets';
 import { Projet } from '../../models/projet.model';
 
 describe('ProjetsComponent', () => {
-  const api = 'http://localhost:8080/projet';
+  const api = '/api/projet';
   let fixture: ComponentFixture<ProjetsComponent>;
   let component: ProjetsComponent;
   let httpMock: HttpTestingController;

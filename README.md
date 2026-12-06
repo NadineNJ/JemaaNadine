@@ -198,8 +198,8 @@ Interface : **http://localhost:9000** (identifiants par défaut `admin` / `admin
 
 | Job | Script | Contenu |
 |---|---|---|
-| `backend-pipeline` | `Jenkinsfile.backend` | Maven, JUnit, JaCoCo, Sonar, Docker |
-| `frontend-pipeline` | `Jenkinsfile.frontend` | Node 22, Vitest, lcov, Sonar, build, Docker |
+| `backend-pipeline` | `Jenkinsfile.backend` | Maven, JUnit, JaCoCo, Sonar, Quality Gate, Docker local, Kubernetes |
+| `frontend-pipeline` | `Jenkinsfile.frontend` | Node 22, Vitest, lcov, Sonar, Quality Gate, build, Docker local, Kubernetes |
 
 Le job existant peut aussi utiliser `Jenkinsfile`, identique à `Jenkinsfile.backend`.
 
@@ -220,6 +220,11 @@ Points d'attention :
 - L'étape Quality Gate attend la fin de la tâche SonarQube via l'API (`/api/ce/task`)
   avant d'appeler `waitForQualityGate` : SonarQube 26 refuse les webhooks qui pointent vers
   une adresse privée ou loopback (`host.docker.internal`), donc aucun webhook n'est requis.
+- La Quality Gate utilisée est **`DevOps App Gestion Projets`**, associée aux deux projets.
+  Elle impose notamment **Duplicated Lines (%) ≤ 3 %**, une couverture ≥ 80 % et
+  zéro nouvelle violation.
+- Le push Docker Hub est conservé **en commentaire** dans les deux Jenkinsfiles : c'était
+  l'approche initiale. Le déploiement final se fait sur Kubernetes (voir ci-dessous).
 
 ---
 
@@ -232,7 +237,7 @@ Images produites par les pipelines :
 | `nadinej/backend-app` | JAR Spring Boot sur `eclipse-temurin:21-jre` |
 | `nadinej/frontend-app` | Build Angular servi par Nginx |
 
-Déploiement Kubernetes :
+Déploiement Kubernetes (cluster `kind` `jemaadine-control-plane`) :
 
 ```bash
 kubectl apply -f k8s/mysql-deployment.yaml
@@ -240,8 +245,26 @@ kubectl apply -f k8s/backend-deployment.yaml
 kubectl apply -f k8s/frontend-deployment.yaml
 ```
 
+Le pipeline construit l'image localement, l'importe dans le nœud kind
+(`docker save ... | docker exec -i jemaadine-control-plane ctr -n k8s.io images import -`),
+puis exécute `kubectl set image` et `kubectl rollout status`. Aucun registre externe
+(Docker Hub) n'est nécessaire.
+
 Le backend lit `DB_URL`, `DB_USERNAME` et `DB_PASSWORD` (secret `mysql-secret`).
-Le frontend est exposé sur le NodePort `30090`, le backend sur `30080`.
+Le frontend appelle l'API en URL relative `/api/...` ; Nginx proxifie `/api/` vers
+`backend-service:8080`. Le frontend est exposé sur le NodePort `30090`, le backend sur `30080`.
+
+Sur ce poste, les NodePort ne sont pas publiés par kind. On accède donc à l'application
+via un port-forward :
+
+```bash
+kubectl port-forward service/frontend-service 8081:80
+# puis http://localhost:8081
+```
+
+Jenkins tourne sous `LocalSystem` : les deux variables `KUBECTL` et `KUBECONFIG` sont
+définies dans les Jenkinsfiles avec les chemins de ce poste
+(`...\DockerDesktop\resources\bin\kubectl.exe` et `C:\Users\jemaa\.kube\config`).
 
 ---
 
