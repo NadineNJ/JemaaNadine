@@ -185,10 +185,15 @@ pipeline {
                 //     bat 'docker push %DOCKER_IMAGE%:latest'
                 // }
                 bat """
-                    docker save %DOCKER_IMAGE%:%BUILD_NUMBER% | docker exec -i %K8S_NODE% ctr -n k8s.io images import -
-                    "%KUBECTL%" apply -f "%WORKSPACE%\\k8s\\frontend-deployment.yaml"
-                    "%KUBECTL%" set image deployment/frontend-app frontend-app=%DOCKER_IMAGE%:%BUILD_NUMBER%
-                    "%KUBECTL%" rollout status deployment/frontend-app --timeout=180s
+                    docker save -o "%WORKSPACE%\\frontend-image.tar" %DOCKER_IMAGE%:%BUILD_NUMBER% || exit /b 1
+                    REM /tmp is a tmpfs inside the kind node, so copy the archive to /var/tmp.
+                    docker cp "%WORKSPACE%\\frontend-image.tar" %K8S_NODE%:/var/tmp/frontend-image.tar || exit /b 1
+                    docker exec %K8S_NODE% ctr -n k8s.io images import /var/tmp/frontend-image.tar || exit /b 1
+                    docker exec %K8S_NODE% rm /var/tmp/frontend-image.tar
+                    del "%WORKSPACE%\\frontend-image.tar"
+                    "%KUBECTL%" apply -f "%WORKSPACE%\\k8s\\frontend-deployment.yaml" || exit /b 1
+                    "%KUBECTL%" set image deployment/frontend-app frontend-app=%DOCKER_IMAGE%:%BUILD_NUMBER% || exit /b 1
+                    "%KUBECTL%" rollout status deployment/frontend-app --timeout=180s || exit /b 1
                     "%KUBECTL%" get pods -l app=frontend-app -o wide
                     "%KUBECTL%" get service frontend-service
                 """

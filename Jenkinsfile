@@ -102,11 +102,16 @@ pipeline {
                 //     bat 'docker push %DOCKER_IMAGE%:latest'
                 // }
                 bat """
-                    docker save %DOCKER_IMAGE%:%BUILD_NUMBER% | docker exec -i %K8S_NODE% ctr -n k8s.io images import -
-                    "%KUBECTL%" apply -f "%WORKSPACE%\\k8s\\mysql-deployment.yaml"
-                    "%KUBECTL%" apply -f "%WORKSPACE%\\k8s\\backend-deployment.yaml"
-                    "%KUBECTL%" set image deployment/backend-app backend-app=%DOCKER_IMAGE%:%BUILD_NUMBER%
-                    "%KUBECTL%" rollout status deployment/backend-app --timeout=180s
+                    docker save -o "%WORKSPACE%\\backend-image.tar" %DOCKER_IMAGE%:%BUILD_NUMBER% || exit /b 1
+                    REM /tmp is a tmpfs inside the kind node, so copy the archive to /var/tmp.
+                    docker cp "%WORKSPACE%\\backend-image.tar" %K8S_NODE%:/var/tmp/backend-image.tar || exit /b 1
+                    docker exec %K8S_NODE% ctr -n k8s.io images import /var/tmp/backend-image.tar || exit /b 1
+                    docker exec %K8S_NODE% rm /var/tmp/backend-image.tar
+                    del "%WORKSPACE%\\backend-image.tar"
+                    "%KUBECTL%" apply -f "%WORKSPACE%\\k8s\\mysql-deployment.yaml" || exit /b 1
+                    "%KUBECTL%" apply -f "%WORKSPACE%\\k8s\\backend-deployment.yaml" || exit /b 1
+                    "%KUBECTL%" set image deployment/backend-app backend-app=%DOCKER_IMAGE%:%BUILD_NUMBER% || exit /b 1
+                    "%KUBECTL%" rollout status deployment/backend-app --timeout=180s || exit /b 1
                     "%KUBECTL%" get pods -l app=backend-app -o wide
                     "%KUBECTL%" get service backend-service
                 """
