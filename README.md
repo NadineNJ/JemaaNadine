@@ -53,7 +53,6 @@ JemaaNadine/
 Le rapport détaillé du projet (CI/CD, SonarQube, Kubernetes, captures d'écran) est disponible dans :
 
 - `docs/Rapport-DevOps-JemaaNadine.docx` (Word)
-- `docs/Rapport-DevOps-JemaaNadine.pdf` (version PDF)
 
 Il est généré par `docs/generate_report.py` à partir des captures de `docs/captures-final/`.
 
