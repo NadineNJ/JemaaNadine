@@ -160,4 +160,10 @@ describe('EquipesComponent', () => {
     expect(window.confirm).toHaveBeenCalled();
     httpMock.expectNone(`${equipeApi}/delete/1`);
   });
+
+  it('should build initials from a name', () => {
+    expect(component.initials('Alpha Team')).toBe('AT');
+    expect(component.initials('')).toBe('?');
+    expect(component.initials(undefined)).toBe('?');
+  });
 });

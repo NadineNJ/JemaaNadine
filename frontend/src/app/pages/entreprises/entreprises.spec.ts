@@ -144,4 +144,10 @@ describe('EntreprisesComponent', () => {
     expect(window.confirm).toHaveBeenCalled();
     httpMock.expectNone(`${api}/delete/1`);
   });
+
+  it('should build initials from a name', () => {
+    expect(component.initials('Tech Corp')).toBe('TC');
+    expect(component.initials('')).toBe('?');
+    expect(component.initials(undefined)).toBe('?');
+  });
 });

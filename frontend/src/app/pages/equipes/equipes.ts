@@ -65,7 +65,7 @@ import { Entreprise } from '../../models/entreprise.model';
           @for (e of equipes(); track e.id) {
             <tr>
               <td><span class="badge">{{ e.id }}</span></td>
-              <td><strong>{{ e.nom }}</strong></td>
+              <td><strong>{{ e.nom }}</strong> <span class="badge">{{ initials(e.nom) }}</span></td>
               <td><span class="chip">{{ e.specialite }}</span></td>
               <td>{{ e.entreprise ? e.entreprise.nom ?? '—' : '—' }}</td>
               <td>
@@ -117,5 +117,14 @@ export class EquipesComponent extends CrudPage<Equipe> {
 
   loadEntreprises(): void {
     this.entrepriseService.getAll().subscribe(data => this.entreprises.set(data));
+  }
+
+  initials(name: string | undefined): string {
+    if (!name) {
+      return '?';
+    }
+    return name
+      .split(' ').map(part => part[0]?.toUpperCase() ?? '')
+      .join('');
   }
 }

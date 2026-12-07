@@ -111,4 +111,12 @@ class ProjetControllerTest {
                 .andExpect(jsonPath("$[0].sujet").value("Cloud Migration"))
                 .andExpect(jsonPath("$[1].sujet").value("DevOps Implementation"));
     }
+
+    @Test
+    void testStatus() throws Exception {
+        mockMvc.perform(get("/projet/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.app").value("gestion-projets"));
+    }
 }

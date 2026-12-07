@@ -112,4 +112,12 @@ class EntrepriseControllerTest {
                 .andExpect(jsonPath("$[0].nom").value("Tech Corp"))
                 .andExpect(jsonPath("$[1].nom").value("Startup Inc"));
     }
+
+    @Test
+    void testStatus() throws Exception {
+        mockMvc.perform(get("/entreprise/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.app").value("gestion-projets"));
+    }
 }
