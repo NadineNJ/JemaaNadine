@@ -37,6 +37,9 @@
              project key and the exclusions must also be declared here. -->
         <sonar.projectKey>JemaaNadine</sonar.projectKey>
         <sonar.projectName>JemaaNadine</sonar.projectName>
+        <!-- Version exported to SonarQube: with the "Previous version" new-code
+             setting, it fixes the baseline used to compute new-code metrics. -->
+        <sonar.projectVersion>1.1.0</sonar.projectVersion>
         <sonar.exclusions>**/application-local.properties,**/target/**</sonar.exclusions>
         <sonar.cpd.exclusions>**/entity/**</sonar.cpd.exclusions>
         <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
