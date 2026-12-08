@@ -108,6 +108,12 @@ pipeline {
   -v "${frontendDir}:/usr/src" ^
   -w /usr/src ^
   sonarsource/sonar-scanner-cli"""
+                            // The scanner runs inside Docker, so report-task.txt
+                            // records host.docker.internal as its server URL. That
+                            // host name is not reachable from a browser on this
+                            // machine: rewrite the report so the SonarQube link of
+                            // the Jenkins job opens http://localhost:9000.
+                            bat '''powershell -NoProfile -Command "(Get-Content 'frontend/.scannerwork/report-task.txt') -replace 'http://host.docker.internal:9000','http://localhost:9000' | Set-Content 'frontend/.scannerwork/report-task.txt'"'''
                         }
                     }
                 }
