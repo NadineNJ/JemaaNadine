@@ -152,8 +152,8 @@ cd frontend
 npm run test:ci
 ```
 
-- 10 fichiers de test, **69 tests**, 0 échec.
-- Couverture : 100 % statements / 100 % functions / 100 % lines / 85,71 % branches.
+- 10 fichiers de test, **71 tests**, 0 échec.
+- Couverture : 100 % statements / 100 % functions / 100 % lines / 81,81 % branches.
 - Seuil minimal imposé par `angular.json` : 80 %.
 - Rapport lcov : `coverage/frontend/lcov.info`.
 
@@ -232,13 +232,14 @@ Points d'attention :
   Coverage, Normalize lcov, SonarQube Analysis, Quality Gate, Build, Docker.
 - Le scanner frontend tourne dans `sonarsource/sonar-scanner-cli` avec
   `SCANNER_WORKDIR_PATH=/usr/src/.scannerwork` afin que `report-task.txt` reste dans le
-  workspace pour l'étape Quality Gate.
+  workspace pour l'étape Quality Gate. La mémoire allouée à l'analyse TypeScript est
+  plafonnée (`sonar.javascript.node.maxspace=512`) pour tenir dans la VM Docker locale.
 - L'étape Quality Gate attend la fin de la tâche SonarQube via l'API (`/api/ce/task`)
   avant d'appeler `waitForQualityGate` : SonarQube 26 refuse les webhooks qui pointent vers
   une adresse privée ou loopback (`host.docker.internal`), donc aucun webhook n'est requis.
 - La Quality Gate utilisée est **`DevOps App Gestion Projets`**, associée aux deux projets.
-  Elle impose notamment **Duplicated Lines (%) ≤ 3 %**, une couverture ≥ 80 % et
-  zéro nouvelle violation.
+  Elle impose notamment **Duplicated Lines (%) ≤ 3 %** (code global et nouveau code), une
+  couverture ≥ 80 % et zéro nouvelle violation.
 - Le push Docker Hub est conservé **en commentaire** dans les deux Jenkinsfiles : c'était
   l'approche initiale. Le déploiement final se fait sur Kubernetes (voir ci-dessous).
 

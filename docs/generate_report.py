@@ -531,12 +531,12 @@ para(
 )
 
 builds = [
-    ("backend-pipeline", "#35", "SUCCESS", "2 min 43 s", "22381bc", "Maven, JUnit, JaCoCo, Sonar, Docker, Kubernetes"),
-    ("frontend-pipeline", "#32", "SUCCESS", "15 min", "22381bc", "Node 22, Vitest, lcov, Sonar, build, Docker, Kubernetes"),
+    ("backend-pipeline", "#37", "SUCCESS", "4 min 08 s", "337ed0a", "Maven, JUnit, JaCoCo, Sonar, Docker, Kubernetes"),
+    ("frontend-pipeline", "#37", "SUCCESS", "12 min 13 s", "337ed0a", "Node 22, Vitest, lcov, Sonar, build, Docker, Kubernetes"),
 ]
 table(doc, ["Job Jenkins", "Build", "Statut", "Durée", "Commit", "Étapes principales"], builds, widths=[3.3, 1.5, 1.8, 1.8, 1.8, 6.0], font_size=8.8)
 
-figure(doc, "jenkins-home.jpeg", "Tableau de bord Jenkins : les deux pipelines sont au vert (backend #35, frontend #32).")
+figure(doc, "jenkins-home.jpeg", "Tableau de bord Jenkins : les deux pipelines sont au vert.")
 
 h2(doc, "4.1 Pipeline backend")
 backend_stages = [
@@ -618,7 +618,7 @@ para(
 )
 
 sonar_projects = [
-    ("JemaaNadine", "Backend Spring Boot", "791 lignes de code", "99,2 %", "2,4 %", "0"),
+    ("JemaaNadine", "Backend Spring Boot", "792 lignes de code", "99,2 %", "2,4 %", "0"),
     ("JemaaNadine-Frontend", "Frontend Angular", "739 lignes de code", "96,9 %", "2,7 %", "0"),
 ]
 table(doc, ["Projet SonarQube", "Périmètre", "Taille", "Couverture", "Duplication", "Problèmes ouverts"], sonar_projects, widths=[3.6, 3.4, 2.8, 2.2, 2.2, 2.4], font_size=8.8)
@@ -635,6 +635,7 @@ gate_conditions = [
     ("New Code", "Issues", ">", "0", "Aucun nouveau problème autorisé"),
     ("New Code", "Security hotspots reviewed", "<", "100 %", "Tous les hotspots doivent être revus"),
     ("New Code", "Coverage", "<", "80 %", "Couverture minimale du nouveau code"),
+    ("New Code", "Duplicated Lines (%)", ">", "3 %", "Duplication maximale du nouveau code"),
     ("Overall Code", "Coverage", "<", "80 %", "Couverture globale minimale"),
     ("Overall Code", "Duplicated Lines (%)", ">", "3 %", "Duplication globale maximale"),
 ]
@@ -648,7 +649,7 @@ para(
     doc,
     "Le backend obtient une couverture globale de 99,2 % avec aucun bug, aucune vulnérabilité et aucun "
     "code smell. La duplication est de 2,4 % : l'endpoint /status est identique dans ProjetController et "
-    "EntrepriseController (12 lignes dupliquées). La Quality Gate est au statut Passed.",
+    "EntrepriseController, soit 24 lignes dupliquées (deux blocs de 12 lignes). La Quality Gate est au statut Passed.",
 )
 figure(doc, "sonar-backend-overall.jpeg", "Tableau de bord SonarQube du backend : couverture 99,2 %, duplication 2,4 %, gate Passed.")
 
@@ -656,8 +657,8 @@ h2(doc, "5.3 Résultats du frontend")
 para(
     doc,
     "Le frontend obtient une couverture de 96,9 % et une duplication de 2,7 % : le helper initials() est "
-    "identique dans les pages Entreprises et Équipes (11 lignes dupliquées). Les 71 tests Vitest passent "
-    "et la gate est également au statut Passed.",
+    "identique dans les pages Entreprises et Équipes, soit 22 lignes dupliquées (deux blocs de 11 lignes). "
+    "Les 71 tests Vitest passent et la gate est également au statut Passed.",
 )
 figure(doc, "sonar-frontend-overall.jpeg", "Tableau de bord SonarQube du frontend : couverture 96,9 %, duplication 2,7 %, gate Passed.")
 
@@ -778,10 +779,10 @@ kubectl set image deployment/backend-app backend-app=nadinej/backend-app:35
 kubectl rollout status deployment/backend-app --timeout=180s""",
 )
 
-figure(doc, "jenkins-backend-deploy-import.jpeg", "Pipeline backend #35 : import de l'image dans le nœud kind via /var/tmp puis ctr images import.")
-figure(doc, "jenkins-backend-deploy-pods.jpeg", "Pipeline backend #35 : rollout terminé, pod Running et Service backend-service exposé sur le NodePort 30080.")
-figure(doc, "jenkins-frontend-deploy-import.jpeg", "Pipeline frontend #32 : import de nadinej/frontend-app:32 dans le cluster kind.")
-figure(doc, "jenkins-frontend-deploy-pods.jpeg", "Pipeline frontend #32 : deployment « successfully rolled out » et Service frontend-service sur le NodePort 30090.")
+figure(doc, "jenkins-backend-deploy-import.jpeg", "Pipeline backend : import de l'image dans le nœud kind via /var/tmp puis ctr images import.")
+figure(doc, "jenkins-backend-deploy-pods.jpeg", "Pipeline backend : rollout terminé, pod Running et Service backend-service exposé sur le NodePort 30080.")
+figure(doc, "jenkins-frontend-deploy-import.jpeg", "Pipeline frontend : import de l'image dans le cluster kind.")
+figure(doc, "jenkins-frontend-deploy-pods.jpeg", "Pipeline frontend : deployment « successfully rolled out » et Service frontend-service sur le NodePort 30090.")
 
 h2(doc, "7.5 État final du cluster")
 para(doc, "Les commandes suivantes ont été exécutées après les deux pipelines pour vérifier l'état du cluster :")
