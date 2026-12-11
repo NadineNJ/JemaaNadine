@@ -473,7 +473,7 @@ def build():
         ("Quel pod est exposé et comment ?", "Frontend sur 30090, backend sur 30080 (NodePort) ; MySQL n'est pas exposé. Démo : kubectl port-forward (kind sans mapping de ports)."),
         ("PVC ou pas ?", "PVC uniquement pour MySQL (mysql-pvc, 1 Gi, Bound) ; backend et frontend sont stateless."),
         ("Comment tester le déploiement ?", "kubectl get deploy/pods/svc, wget interne vers backend-service, suppression d'un pod (self-healing), navigateur via port-forward."),
-        ("Le pipeline est-il automatique ?", "Déclencheur GitHub push configuré ; Jenkins local sans URL publique, donc les builds de démonstration ont été lancés à la main."),
+        ("Le pipeline est-il automatique ?", "Oui : le webhook GitHub déclenche les deux pipelines à chaque push (Jenkins exposé par un tunnel ngrok). Vérifié : builds « Started by GitHub push », sans clic manuel."),
     ]
     table(doc, ["Question", "Réponse"], [[q, a] for q, a in qa], [5.2, 12.2], size=9)
 
